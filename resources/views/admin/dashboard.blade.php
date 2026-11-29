@@ -160,10 +160,12 @@
         </div>
         <div class="info-card info-card--brand">
             <div class="info-card__head">
-                <i class="fas fa-database info-card__icon"></i>
-                <h4 class="info-card__title">Database</h4>
+                <i class="fas fa-wallet info-card__icon"></i>
+                <h4 class="info-card__title">Transaksi &amp; Database</h4>
             </div>
-            <p class="info-card__text">db_siagasuh &mdash; 7 tabel, {{ $stats['total_pengguna'] }} pengguna terdaftar.</p>
+            <p class="info-card__text">
+                {{ $stats['sesi_lunas'] }} transaksi lunas (<strong>Rp {{ number_format((float) $stats['total_pemasukan'], 0, ',', '.') }}</strong>) &middot; 8 tabel aktif.
+            </p>
         </div>
     </div>
 

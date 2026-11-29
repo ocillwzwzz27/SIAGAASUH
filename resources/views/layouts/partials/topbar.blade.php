@@ -1,6 +1,11 @@
 @php
     $unread = \App\Models\AppNotification::where('user_id', auth()->id())->where('sudah_dibaca', false)->count();
-    $notifRoute = auth()->user()->role === 'orang_tua' ? route('parent.notifications.index') : '#';
+    $notifRoute = match (auth()->user()->role) {
+        'admin'     => route('admin.notifications.index'),
+        'orang_tua' => route('parent.notifications.index'),
+        'pengasuh'  => route('caregiver.notifications.index'),
+        default     => '#',
+    };
 @endphp
 
 <header class="topbar bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between">

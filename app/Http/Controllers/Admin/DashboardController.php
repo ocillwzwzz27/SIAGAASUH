@@ -19,6 +19,8 @@ class DashboardController extends Controller
             'pengasuh_terverifikasi' => CaregiverProfile::where('status_verifikasi', 'terverifikasi')->count(),
             'sesi_aktif' => CareSession::where('status', 'berjalan')->count(),
             'total_sesi' => CareSession::count(),
+            'sesi_lunas' => CareSession::where('status_pembayaran', 'lunas')->count(),
+            'total_pemasukan' => CareSession::where('status_pembayaran', 'lunas')->sum('total_biaya'),
         ];
 
         $pengasuh_menunggu = CaregiverProfile::with('user')

@@ -9,11 +9,23 @@ use Illuminate\Http\Request;
 
 class CaregiverVerificationController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $pengasuh = CaregiverProfile::with('user')
-            ->latest()
-            ->paginate(10);
+        $query = CaregiverProfile::with('user');
+
+        if ($request->filled('status') && in_array($request->status, ['menunggu', 'terverifikasi', 'ditolak'])) {
+            $query->where('status_verifikasi', $request->status);
+        }
+
+        if ($request->filled('q')) {
+            $keyword = trim($request->q);
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nik', 'like', "%{$keyword}%")
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")->orWhere('email', 'like', "%{$keyword}%"));
+            });
+        }
+
+        $pengasuh = $query->latest()->paginate(10)->withQueryString();
 
         return view('admin.caregiver.index', compact('pengasuh'));
     }

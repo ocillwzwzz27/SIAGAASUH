@@ -6,26 +6,32 @@
 
 @section('content')
 <div class="card space-y-4">
-    {{-- Filter & Search Form --}}
-    <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-3">
-        <div class="flex-1 min-w-[200px]">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email pengguna..." class="input text-sm">
-        </div>
-        <div>
-            <select name="role" class="input text-sm py-2.5">
-                <option value="">Semua Peran</option>
-                <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
-                <option value="orang_tua" {{ request('role') === 'orang_tua' ? 'selected' : '' }}>Orang Tua</option>
-                <option value="pengasuh" {{ request('role') === 'pengasuh' ? 'selected' : '' }}>Pengasuh</option>
-            </select>
-        </div>
-        <button type="submit" class="btn-primary text-sm py-2.5 px-4 flex items-center gap-2">
-            <i class="fas fa-search"></i> Filter
-        </button>
-        @if(request()->hasAny(['search', 'role']))
-            <a href="{{ route('admin.users.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
-        @endif
-    </form>
+    {{-- Filter & Search Form + Tambah --}}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-center gap-3 flex-1">
+            <div class="flex-1 min-w-[200px]">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email pengguna..." class="input text-sm">
+            </div>
+            <div>
+                <select name="role" class="input text-sm py-2.5">
+                    <option value="">Semua Peran</option>
+                    <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
+                    <option value="orang_tua" {{ request('role') === 'orang_tua' ? 'selected' : '' }}>Orang Tua</option>
+                    <option value="pengasuh" {{ request('role') === 'pengasuh' ? 'selected' : '' }}>Pengasuh</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-primary text-sm py-2.5 px-4 flex items-center gap-2">
+                <i class="fas fa-search"></i> Filter
+            </button>
+            @if(request()->hasAny(['search', 'role']))
+                <a href="{{ route('admin.users.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
+            @endif
+        </form>
+
+        <a href="{{ route('admin.users.create') }}" class="btn-primary text-xs py-2.5 px-4 inline-flex items-center gap-1.5">
+            <i class="fas fa-user-plus"></i> Tambah Pengguna
+        </a>
+    </div>
 
     {{-- Users Table --}}
     <div class="overflow-x-auto">
@@ -61,17 +67,20 @@
                             {{ $u->created_at->format('d M Y') }}
                         </td>
                         <td class="py-3.5 px-4 text-center">
-                            @if($u->id !== auth()->id())
-                                <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus akun ini?" class="inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-red-500 hover:text-red-700 text-sm p-1.5 rounded-lg hover:bg-red-50 transition" title="Hapus Akun">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </form>
-                            @else
-                                <span class="text-xs text-gray-400 italic">Akun Anda</span>
-                            @endif
+                            <div class="inline-flex items-center gap-1">
+                                <a href="{{ route('admin.users.edit', $u->id) }}" class="text-siaga hover:text-purple-800 text-sm p-1.5 rounded-lg hover:bg-purple-50 transition" title="Edit Akun">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                @if($u->id !== auth()->id())
+                                    <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" data-confirm="Apakah Anda yakin ingin menghapus akun ini?" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="text-red-500 hover:text-red-700 text-sm p-1.5 rounded-lg hover:bg-red-50 transition" title="Hapus Akun">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
                         </td>
                     </tr>
                 @empty

@@ -35,6 +35,19 @@
         <span>Kelola Pengguna</span>
     </a>
 
+    {{-- Notifikasi Admin --}}
+    <a href="{{ route('admin.notifications.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.notifications.*') ? 'active' : '' }}">
+        <i class="fas fa-bell w-5"></i>
+        <div class="flex-1 flex items-center justify-between">
+            <span>Notifikasi</span>
+            @php $adminUnread = \App\Models\AppNotification::where('user_id', auth()->id())->where('sudah_dibaca', false)->count(); @endphp
+            @if($adminUnread > 0)
+                <span class="sidebar-count">{{ $adminUnread }}</span>
+            @endif
+        </div>
+    </a>
+
     <div class="sidebar-divider"></div>
     <div class="sidebar-section-label">ADMIN PANEL</div>
 @endsection

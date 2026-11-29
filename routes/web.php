@@ -33,7 +33,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
     // User Management
     Route::get('/users', [Admin\UserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [Admin\UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [Admin\UserController::class, 'store'])->name('users.store');
+    Route::get('/users/{id}/edit', [Admin\UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{id}', [Admin\UserController::class, 'update'])->name('users.update');
     Route::delete('/users/{id}', [Admin\UserController::class, 'destroy'])->name('users.destroy');
+
+    // Notifications
+    Route::get('/notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [Admin\NotificationController::class, 'markRead'])->name('notifications.read');
+    Route::post('/notifications/read-all', [Admin\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
 
     // Caregiver Verification
     Route::get('/caregiver', [Admin\CaregiverVerificationController::class, 'index'])->name('caregiver.index');

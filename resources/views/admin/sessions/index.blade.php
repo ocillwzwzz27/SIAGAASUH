@@ -2,16 +2,41 @@
 
 @section('title', 'Monitor Sesi & IoT')
 @section('page-title', 'Pemantauan Seluruh Sesi Pengasuhan')
-@section('page-subtitle', 'Monitor aktivitas pengasuhan dan pembacaan sensor anak secara real-time')
+@section('page-subtitle', 'Monitor aktivitas pengasuhan, status pembayaran, dan pembacaan sensor anak')
 
 @section('content')
 <div class="card space-y-4">
+    {{-- Filter Status Sesi & Pembayaran --}}
+    <form method="GET" action="{{ route('admin.sessions.index') }}" class="flex flex-wrap items-center gap-3">
+        <div>
+            <select name="status" class="input text-sm py-2">
+                <option value="">Semua Status Sesi</option>
+                @foreach(['berjalan' => 'Berjalan', 'menunggu' => 'Menunggu', 'selesai' => 'Selesai', 'ditolak' => 'Ditolak', 'dibatalkan' => 'Dibatalkan'] as $val => $lbl)
+                    <option value="{{ $val }}" @selected(request('status') === $val)>{{ $lbl }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <select name="pembayaran" class="input text-sm py-2">
+                <option value="">Semua Pembayaran</option>
+                <option value="lunas" @selected(request('pembayaran') === 'lunas')>Lunas</option>
+                <option value="belum_bayar" @selected(request('pembayaran') === 'belum_bayar')>Belum Bayar</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-primary text-xs py-2.5 px-4 flex items-center gap-1.5">
+            <i class="fas fa-filter"></i> Filter
+        </button>
+        @if(request()->hasAny(['status', 'pembayaran']))
+            <a href="{{ route('admin.sessions.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
+        @endif
+    </form>
+
     <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
             <thead>
                 <tr class="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase">
                     <th class="py-3.5 px-4">ID Sesi</th>
-                    <th class="py-3.5 px-4">Anak & Ortu</th>
+                    <th class="py-3.5 px-4">Anak &amp; Ortu</th>
                     <th class="py-3.5 px-4">Pengasuh</th>
                     <th class="py-3.5 px-4">Layanan</th>
                     <th class="py-3.5 px-4">Pembayaran</th>
@@ -57,15 +82,20 @@
                         </td>
                         <td class="py-4 px-4">
                             @if($s->latestReading)
-                                <div class="flex items-center gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-xs font-bold {{ $s->latestReading->bpm > 140 || $s->latestReading->bpm < 60 ? 'text-red-600' : 'text-gray-800' }}">
                                         ❤️ {{ $s->latestReading->bpm }} BPM
                                     </span>
-                                    @if($s->latestReading->spo2)
-                                        <span class="text-xs text-blue-600 font-semibold">💧 {{ $s->latestReading->spo2 }}%</span>
+                                    <span class="text-[11px] font-semibold {{ $s->latestReading->reed_status ? 'text-red-600' : 'text-green-600' }}">
+                                        {{ $s->latestReading->reed_status ? '🚨 Pintu Terbuka' : '🚪 Aman' }}
+                                    </span>
+                                </div>
+                                <div class="text-[10px] text-gray-400 mt-0.5">
+                                    {{ $s->latestReading->recorded_at->diffForHumans() }}
+                                    @if($s->latestReading->latitude && $s->latestReading->longitude)
+                                        &middot; <span class="text-siaga">📍 GPS Aktif</span>
                                     @endif
                                 </div>
-                                <div class="text-[10px] text-gray-400">{{ $s->latestReading->recorded_at->diffForHumans() }}</div>
                             @else
                                 <span class="text-xs text-gray-400">Belum ada sinyal</span>
                             @endif
