@@ -3,11 +3,12 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppNotification;
 use App\Models\CareSession;
 use App\Models\Child;
 use App\Models\User;
-use App\Models\AppNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SessionController extends Controller
 {
@@ -16,7 +17,7 @@ class SessionController extends Controller
         $caregiverId = $request->caregiver_id;
         $caregiver = User::with('caregiverProfile')
             ->where('role', 'pengasuh')
-            ->whereHas('caregiverProfile', fn ($q) => $q->where('status_verifikasi', 'terverifikasi'))
+            ->whereHas('caregiverProfile', fn($q) => $q->where('status_verifikasi', 'terverifikasi'))
             ->findOrFail($caregiverId);
 
         $children = auth()->user()->children()->with('devices')->get();
@@ -36,7 +37,7 @@ class SessionController extends Controller
         // Pastikan pengasuh valid & sudah terverifikasi
         $caregiver = User::with('caregiverProfile')
             ->where('role', 'pengasuh')
-            ->whereHas('caregiverProfile', fn ($q) => $q->where('status_verifikasi', 'terverifikasi'))
+            ->whereHas('caregiverProfile', fn($q) => $q->where('status_verifikasi', 'terverifikasi'))
             ->find($request->caregiver_id);
 
         if (!$caregiver) {
@@ -83,15 +84,18 @@ class SessionController extends Controller
             $session->id
         );
 
-        return redirect()->route('parent.sessions.show', $session->id)
+        return redirect()
+            ->route('parent.sessions.show', $session->id)
             ->with('success', 'Permintaan sesi berhasil dikirim! Menunggu konfirmasi pengasuh.');
     }
 
     public function show($id)
     {
         $session = CareSession::with([
-            'caregiver.caregiverProfile', 'child', 'checkins',
-            'sensorReadings' => fn ($q) => $q->latest()->take(20),
+            'caregiver.caregiverProfile',
+            'child',
+            'checkins',
+            'sensorReadings' => fn($q) => $q->latest()->take(20),
         ])->where('parent_id', auth()->id())->findOrFail($id);
 
         return view('parent.sessions.show', compact('session'));
@@ -173,22 +177,104 @@ class SessionController extends Controller
 
     public function monitor($id)
     {
-        $session = CareSession::with(['child.devices', 'caregiver.caregiverProfile', 'latestReading', 'checkins', 'latestCheckin'])
+        $session = CareSession::with([
+            'child.devices',
+            'caregiver.caregiverProfile',
+            'latestReading',
+            'checkins',
+            'latestCheckin'
+        ])
             ->where('parent_id', auth()->id())
             ->where('status', 'berjalan')
             ->findOrFail($id);
 
-        return view('parent.sessions.monitor', compact('session'));
+        // Awal interval 5 menit yang sedang berjalan
+        $now = now();
+        $currentBucketStart = $now
+            ->copy()
+            ->startOfMinute()
+            ->setMinute(intdiv($now->minute, 5) * 5);
+
+        // Ambil rata-rata BPM dari interval 5 menit yang sudah selesai
+        $readings = $session
+            ->sensorReadings()
+            ->where('bpm', '>', 0)
+            ->where('recorded_at', '<', $currentBucketStart)
+            ->selectRaw('
+            DATE(recorded_at) as bucket_date,
+            HOUR(recorded_at) as bucket_hour,
+            FLOOR(MINUTE(recorded_at) / 5) as bucket_index,
+            ROUND(AVG(bpm)) as average_bpm,
+            MIN(bpm) as min_bpm,
+            MAX(bpm) as max_bpm,
+            COUNT(*) as total_samples
+        ')
+            ->groupByRaw('
+            DATE(recorded_at),
+            HOUR(recorded_at),
+            FLOOR(MINUTE(recorded_at) / 5)
+        ')
+            ->orderByDesc('bucket_date')
+            ->orderByDesc('bucket_hour')
+            ->orderByDesc('bucket_index')
+            ->limit(10)
+            ->get();
+
+        return view('parent.sessions.monitor', compact(
+            'session',
+            'readings'
+        ));
     }
 
     // API untuk polling data sensor real-time
+    // API untuk polling data sensor real-time
+
     public function latestSensor($id)
     {
         $session = CareSession::with(['latestReading', 'latestCheckin'])
             ->where('parent_id', auth()->id())
+            ->where('status', 'berjalan')
             ->findOrFail($id);
+
         $reading = $session->latestReading;
         $checkin = $session->latestCheckin;
+
+        // Ambil status konfirmasi dari filter SensorController.
+        $filter = Cache::get("sensor_filter_session_{$session->id}", []);
+
+        $bpm = $reading?->bpm !== null
+            ? (int) $reading->bpm
+            : 0;
+
+        $spo2 = $reading?->spo2 !== null
+            ? (int) $reading->spo2
+            : null;
+
+        // Data dianggap tidak segar jika tidak ada pembacaan selama 10 detik.
+        $fresh = $reading &&
+            $reading->recorded_at &&
+            \Carbon\Carbon::parse($reading->recorded_at)->diffInSeconds(now()) <= 10;
+
+        // BPM 0 atau data kedaluwarsa = tidak ada sinyal.
+        if (!$fresh || $bpm <= 0) {
+            $statusBpm = 'no_signal';
+        } elseif (
+            ($filter['bpm_count'] ?? 0) >= 3 &&
+            in_array($filter['bpm_type'] ?? null, ['rendah', 'tinggi'], true)
+        ) {
+            $statusBpm = $filter['bpm_type'];
+        } else {
+            $statusBpm = 'normal';
+        }
+
+        // SpO2 juga mengikuti konfirmasi tiga pembacaan.
+        if (!$fresh || $spo2 === null || $spo2 <= 0) {
+            $statusSpo2 = 'no_signal';
+        } elseif (($filter['spo2_count'] ?? 0) >= 3) {
+            $statusSpo2 = 'rendah';
+        } else {
+            $statusSpo2 = 'normal';
+        }
 
         return response()->json([
             'bpm' => $reading?->bpm,
@@ -198,7 +284,9 @@ class SessionController extends Controller
             'longitude' => $reading?->longitude,
             'location_name' => $reading?->location_name,
             'recorded_at' => $reading?->recorded_at?->diffForHumans(),
-            'status_bpm' => $reading?->status_bpm,
+            // Status ini digunakan oleh monitor.js.
+            'status_bpm' => $statusBpm,
+            'status_spo2' => $statusSpo2,
             'checkin_count' => $session->checkins()->count(),
             'latest_checkin' => $checkin ? [
                 'id' => $checkin->id,
@@ -207,6 +295,50 @@ class SessionController extends Controller
                 'checked_in_at_time' => $checkin->checked_in_at->format('H:i'),
                 'checked_in_at_human' => $checkin->checked_in_at->diffForHumans(),
             ] : null,
+        ]);
+    }
+
+    public function historySensor($id)
+    {
+        $session = CareSession::where('parent_id', auth()->id())
+            ->where('status', 'berjalan')
+            ->findOrFail($id);
+
+        // Awal interval 5 menit yang sedang berjalan.
+        $now = now();
+
+        $currentBucketStart = $now
+            ->copy()
+            ->startOfMinute()
+            ->setMinute(intdiv($now->minute, 5) * 5);
+
+        $readings = $session
+            ->sensorReadings()
+            ->where('bpm', '>', 0)
+            ->where('recorded_at', '<', $currentBucketStart)
+            ->selectRaw('
+            DATE(recorded_at) as bucket_date,
+            HOUR(recorded_at) as bucket_hour,
+            FLOOR(MINUTE(recorded_at) / 5) as bucket_index,
+            ROUND(AVG(bpm)) as average_bpm,
+            MIN(bpm) as min_bpm,
+            MAX(bpm) as max_bpm,
+            COUNT(*) as total_samples
+        ')
+            ->groupByRaw('
+            DATE(recorded_at),
+            HOUR(recorded_at),
+            FLOOR(MINUTE(recorded_at) / 5)
+        ')
+            ->orderByDesc('bucket_date')
+            ->orderByDesc('bucket_hour')
+            ->orderByDesc('bucket_index')
+            ->limit(10)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'readings' => $readings,
         ]);
     }
 }

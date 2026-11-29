@@ -1,10 +1,10 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Admin;
-use App\Http\Controllers\Parent as ParentCtrl;
 use App\Http\Controllers\Caregiver;
+use App\Http\Controllers\Parent as ParentCtrl;
+use Illuminate\Support\Facades\Route;
 
 // ===================== AUTH ROUTES =====================
 Route::middleware('guest')->group(function () {
@@ -18,7 +18,7 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middl
 
 Route::get('/', function () {
     if (auth()->check()) {
-        return match(auth()->user()->role) {
+        return match (auth()->user()->role) {
             'admin' => redirect()->route('admin.dashboard'),
             'orang_tua' => redirect()->route('parent.dashboard'),
             'pengasuh' => redirect()->route('caregiver.dashboard'),
@@ -67,6 +67,7 @@ Route::middleware(['auth', 'role:orang_tua'])->prefix('parent')->name('parent.')
     Route::post('/sessions/{id}/pay', [ParentCtrl\PaymentController::class, 'pay'])->name('sessions.pay');
     Route::get('/sessions/{id}/monitor', [ParentCtrl\SessionController::class, 'monitor'])->name('sessions.monitor');
     Route::get('/sessions/{id}/sensor', [ParentCtrl\SessionController::class, 'latestSensor'])->name('sessions.sensor');
+    Route::get('/sessions/{id}/history', [ParentCtrl\SessionController::class, 'historySensor'])->name('sessions.history');
 
     // Notifications
     Route::get('/notifications', [ParentCtrl\NotificationController::class, 'index'])->name('notifications.index');

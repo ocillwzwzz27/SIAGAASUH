@@ -3,14 +3,26 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AppNotification;
+use App\Models\CareSession;
 use App\Models\Device;
 use App\Models\SensorReading;
-use App\Models\CareSession;
-use App\Models\AppNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class SensorController extends Controller
 {
+    // Ambang prototipe, bukan diagnosis medis.
+    private const BPM_MIN = 60;
+    private const BPM_MAX = 140;
+    private const SPO2_MIN = 95;
+    // Jumlah pembacaan berturut-turut untuk konfirmasi.
+    private const CONFIRM_READINGS = 3;
+    // Reset konfirmasi jika data terputus lebih dari 10 detik.
+    private const MAX_GAP_SECONDS = 10;
+    // Jeda pengiriman ulang notifikasi sejenis.
+    private const ALERT_COOLDOWN_MINUTES = 5;
+
     public function store(Request $request)
     {
         $request->validate([
@@ -24,26 +36,28 @@ class SensorController extends Controller
             'location_name' => 'nullable|string|max:150',
         ]);
 
-        // Validasi device
         $device = Device::where('device_code', $request->device_code)
             ->where('device_token', $request->device_token)
             ->where('aktif', true)
             ->first();
 
         if (!$device) {
-            return response()->json(['error' => 'Perangkat tidak valid atau tidak aktif.'], 401);
+            return response()->json([
+                'error' => 'Perangkat tidak valid atau tidak aktif.',
+            ], 401);
         }
 
-        // Cari sesi aktif untuk anak ini
         $session = CareSession::where('child_id', $device->child_id)
             ->where('status', 'berjalan')
             ->first();
 
         if (!$session) {
-            return response()->json(['error' => 'Tidak ada sesi aktif untuk anak ini.'], 404);
+            return response()->json([
+                'error' => 'Tidak ada sesi aktif untuk anak ini.',
+            ], 404);
         }
 
-        // Simpan data sensor
+        // Semua data tetap disimpan, termasuk saat BPM = 0.
         $reading = SensorReading::create([
             'session_id' => $session->id,
             'device_id' => $device->id,
@@ -56,36 +70,166 @@ class SensorController extends Controller
             'recorded_at' => now(),
         ]);
 
-        // Cek ambang batas & kirim notifikasi
-        if ($reading->isCritical()) {
-            $pesan = $this->buildAlertMessage($reading);
+        $status = $this->filterSensor($session->id, $reading);
 
-            AppNotification::kirim(
-                $session->parent_id,
-                '🚨 PERINGATAN Kondisi Anak!',
-                $pesan,
-                'sensor_alert',
-                $session->id
+        // Notifikasi kondisi sensor yang sudah terkonfirmasi.
+        if ($status['is_critical']) {
+            $this->sendWithCooldown(
+                $session,
+                'sensor',
+                'PERINGATAN Kondisi Anak!',
+                $this->buildAlertMessage($status)
+            );
+        }
+
+        // Sensor pintu tidak menunggu konfirmasi BPM.
+        if ($reading->reed_status) {
+            $this->sendWithCooldown(
+                $session,
+                'door',
+                'PERINGATAN Sensor Pintu',
+                'Sensor pintu terdeteksi terbuka / dilewati.'
             );
         }
 
         return response()->json([
             'success' => true,
             'message' => 'Data sensor berhasil disimpan.',
-            'is_critical' => $reading->isCritical(),
+            'is_critical' => $status['is_critical'],
+            'bpm_status' => $status['bpm_status'],
+            'spo2_status' => $status['spo2_status'],
+            'signal_valid' => $status['signal_valid'],
+            'reed_status' => (bool) $reading->reed_status,
         ]);
     }
 
-    private function buildAlertMessage(SensorReading $reading): string
+    private function filterSensor(
+        int $sessionId,
+        SensorReading $reading
+    ): array {
+        $key = "sensor_filter_session_{$sessionId}";
+        $now = now()->timestamp;
+
+        $state = Cache::get($key, [
+            'bpm_count' => 0,
+            'bpm_type' => null,
+            'spo2_count' => 0,
+            'last_time' => $now,
+        ]);
+
+        // Jangan menggabungkan pembacaan yang berjauhan.
+        if (($now - $state['last_time']) > self::MAX_GAP_SECONDS) {
+            $state['bpm_count'] = 0;
+            $state['bpm_type'] = null;
+            $state['spo2_count'] = 0;
+        }
+
+        $bpm = (int) $reading->bpm;
+        $spo2 = $reading->spo2;
+
+        $signalValid = $bpm > 0;
+
+        // BPM 0 = tidak ada sinyal, bukan BPM rendah.
+        $bpmType = null;
+
+        if ($signalValid) {
+            if ($bpm < self::BPM_MIN) {
+                $bpmType = 'rendah';
+            } elseif ($bpm > self::BPM_MAX) {
+                $bpmType = 'tinggi';
+            }
+        }
+
+        if ($bpmType === null) {
+            $state['bpm_count'] = 0;
+            $state['bpm_type'] = null;
+        } elseif ($state['bpm_type'] === $bpmType) {
+            $state['bpm_count']++;
+        } else {
+            $state['bpm_type'] = $bpmType;
+            $state['bpm_count'] = 1;
+        }
+
+        // SpO2 null atau 0 dianggap tidak tersedia.
+        $spo2Valid = $spo2 !== null && (int) $spo2 > 0;
+
+        if ($spo2Valid && (int) $spo2 < self::SPO2_MIN) {
+            $state['spo2_count']++;
+        } else {
+            $state['spo2_count'] = 0;
+        }
+
+        $state['last_time'] = $now;
+
+        Cache::put($key, $state, now()->addMinutes(10));
+
+        $bpmConfirmed = $bpmType !== null &&
+            $state['bpm_count'] >= self::CONFIRM_READINGS;
+
+        $spo2Confirmed = $state['spo2_count'] >=
+            self::CONFIRM_READINGS;
+
+        return [
+            'signal_valid' => $signalValid,
+            'bpm_status' => !$signalValid
+                ? 'no_signal'
+                : ($bpmConfirmed ? $bpmType : 'normal'),
+            'spo2_status' => !$spo2Valid
+                ? 'no_signal'
+                : ($spo2Confirmed ? 'rendah' : 'normal'),
+            'bpm' => $bpm,
+            'spo2' => $spo2,
+            'is_critical' => $bpmConfirmed || $spo2Confirmed,
+        ];
+    }
+
+    private function buildAlertMessage(array $status): string
     {
         $alerts = [];
 
-        if ($reading->bpm < 60) $alerts[] = "BPM rendah ({$reading->bpm} bpm)";
-        if ($reading->bpm > 140) $alerts[] = "BPM tinggi ({$reading->bpm} bpm)";
-        if ($reading->spo2 !== null && $reading->spo2 < 95) $alerts[] = "SpO2 rendah ({$reading->spo2}%)";
-        if ($reading->reed_status) $alerts[] = "Sensor pintu terdeteksi terbuka / dilewati!";
+        if (in_array(
+            $status['bpm_status'],
+            ['rendah', 'tinggi'],
+            true
+        )) {
+            $alerts[] = "BPM {$status['bpm_status']} "
+                . "({$status['bpm']} bpm)";
+        }
 
-        return 'Terdeteksi kondisi tidak normal: ' . implode(', ', $alerts) . '. Segera periksa kondisi anak Anda.';
+        if ($status['spo2_status'] === 'rendah') {
+            $alerts[] = "SpO2 rendah ({$status['spo2']}%)";
+        }
+
+        return 'Terdeteksi pembacaan sensor tidak normal: '
+            . implode(', ', $alerts)
+            . '. Periksa kondisi anak dan pastikan sensor terpasang dengan benar.';
+    }
+
+    private function sendWithCooldown(
+        CareSession $session,
+        string $type,
+        string $title,
+        string $message
+    ): void {
+        $key = "sensor_alert_{$type}_session_{$session->id}";
+
+        if (Cache::has($key)) {
+            return;
+        }
+
+        AppNotification::kirim(
+            $session->parent_id,
+            $title,
+            $message,
+            'sensor_alert',
+            $session->id
+        );
+
+        Cache::put(
+            $key,
+            true,
+            now()->addMinutes(self::ALERT_COOLDOWN_MINUTES)
+        );
     }
 
     public function getActiveSession(Request $request)
@@ -96,7 +240,9 @@ class SensorController extends Controller
             ->first();
 
         if (!$device) {
-            return response()->json(['error' => 'Perangkat tidak valid.'], 401);
+            return response()->json([
+                'error' => 'Perangkat tidak valid.',
+            ], 401);
         }
 
         $session = CareSession::where('child_id', $device->child_id)

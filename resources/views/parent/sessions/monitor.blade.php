@@ -12,7 +12,6 @@
 @php
     $reading = $session->latestReading;
     $dev = $session->child->activeDevice;
-    $readings = $session->sensorReadings()->latest()->take(5)->get();
     $checkins = $session->checkins;
     $lastCheckin = $session->latestCheckin;
     $cg = $session->caregiver;
@@ -46,6 +45,7 @@
 <div id="monitor"
      class="space-y-4"
      data-sensor-url="{{ route('parent.sessions.sensor', $session->id) }}"
+     data-history-url="{{ route('parent.sessions.history', $session->id) }}"
      data-simulate-url="{{ route('api.sensor.store') }}">
 
     {{-- 1. Header Status Sesi Aktif --}}
@@ -94,16 +94,17 @@
             <div class="sensor-icon sensor-icon--heart"><i class="fas fa-heartbeat"></i></div>
             <p class="sensor-label">Detak Jantung</p>
             <div class="sensor-reading">
-                <span class="bpm-num sensor-value" id="bpmValue">{{ $reading->bpm ?? '--' }}</span>
+                <span class="bpm-num sensor-value" id="bpmValue">
+                    {{ $reading && $reading->bpm > 0 ? $reading->bpm : '--' }}
+                </span>
                 <span class="sensor-unit block mt-0.5">BPM</span>
             </div>
+
             <p class="sensor-status" id="bpmStatus">
-                @if($reading)
-                    <span class="{{ ($reading->bpm > 140 || $reading->bpm < 60) ? 'is-bad' : 'is-ok' }}">
-                        {{ strtoupper($reading->status_bpm) }}
-                    </span>
+                @if($reading && $reading->bpm > 0)
+                    <span class="is-idle">Menunggu status sensor</span>
                 @else
-                    <span class="is-idle">Menunggu sinyal</span>
+                    <span class="is-idle">TIDAK ADA SINYAL</span>
                 @endif
             </p>
             <div class="sensor-note">Normal: 60–140 BPM</div>
@@ -305,47 +306,98 @@
         </div>
     </div>
 
-    {{-- 5. Riwayat Pembacaan Sensor Terbaru --}}
-    @if($readings->count() > 0)
-        <div class="card p-4 border border-purple-100">
-            <h4 class="log-title text-sm"><i class="fas fa-history"></i> Riwayat Sensor Terbaru</h4>
-            <div class="table-scroll">
-                <table class="log-table">
-                    <thead>
-                        <tr>
-                            <th>Waktu</th>
-                            <th>BPM</th>
-                            <th>Sensor Pintu</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($readings as $r)
-                            @php $isRowAlert = ($r->bpm < 60 || $r->bpm > 140 || $r->reed_status); @endphp
-                            <tr class="{{ $isRowAlert ? 'is-critical' : '' }}">
-                                <td>{{ $r->recorded_at->format('H:i:s') }}</td>
-                                <td class="{{ ($r->bpm < 60 || $r->bpm > 140) ? 'is-bad' : 'is-ok' }}">{{ $r->bpm }}</td>
-                                <td>
-                                    @if($r->reed_status)
-                                        <span class="reed-state is-bad">🚨 Terbuka</span>
-                                    @else
-                                        <span class="reed-state is-ok">🚪 Aman</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if($isRowAlert)
-                                        <span class="status-pill status-pill--critical">KRITIS</span>
-                                    @else
-                                        <span class="status-pill status-pill--normal">NORMAL</span>
-                                    @endif
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    @endif
+    
+{{-- 5. Riwayat Rata-rata Sensor Setiap 5 Menit --}}
+<div class="card p-4 border border-purple-100">
+    <div class="flex items-center justify-between gap-2 mb-2">
+        <h4 class="log-title text-sm">
+            <i class="fas fa-history"></i>
+            Riwayat Detak Jantung (Interval 5 Menit)
+        </h4>
+
+        <span id="historyUpdateStatus"
+              class="text-[10px] text-gray-500">
+            Memuat riwayat...
+        </span>
+    </div>
+
+    <p class="text-xs text-gray-500 mb-3">
+        Menampilkan rata-rata BPM dari setiap interval 5 menit yang telah selesai.
+    </p>
+
+    <div class="table-scroll">
+        <table class="log-table">
+            <thead>
+                <tr>
+                    <th>Periode</th>
+                    <th>Rata-rata BPM</th>
+                    <th>Min–Maks</th>
+                    <th>Jumlah Sampel</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="sensorHistoryBody">
+                @forelse($readings as $r)
+                    @php
+                        $startMinute = (int) $r->bucket_index * 5;
+
+                        $startTime = sprintf(
+                            '%02d:%02d',
+                            $r->bucket_hour,
+                            $startMinute
+                        );
+
+                        $endTime = \Carbon\Carbon::parse($r->bucket_date)
+                            ->setTime((int) $r->bucket_hour, $startMinute)
+                            ->addMinutes(5)
+                            ->format('H:i');
+
+                        $average = (int) $r->average_bpm;
+                        $isRowAlert = $average < 60 || $average > 140;
+                    @endphp
+
+                    <tr class="{{ $isRowAlert ? 'is-critical' : '' }}">
+                        <td>
+                            <div class="font-semibold">
+                                {{ $startTime }}–{{ $endTime }}
+                            </div>
+                            <div class="text-[10px] text-gray-500">
+                                {{ \Carbon\Carbon::parse($r->bucket_date)->format('d/m/Y') }}
+                            </div>
+                        </td>
+
+                        <td class="{{ $isRowAlert ? 'is-bad' : 'is-ok' }}">
+                            <strong>{{ $average }} BPM</strong>
+                        </td>
+
+                        <td>{{ $r->min_bpm }}–{{ $r->max_bpm }}</td>
+                        <td>{{ $r->total_samples }}</td>
+
+                        <td>
+                            @if($isRowAlert)
+                                <span class="status-pill status-pill--critical">
+                                    PERHATIAN
+                                </span>
+                            @else
+                                <span class="status-pill status-pill--normal">
+                                    NORMAL
+                                </span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-gray-500">
+                            Belum ada riwayat detak jantung.
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
 
     {{-- 6. Panel Simulasi Uji Sensor (Collapsible agar tidak membingungkan Orang Tua) --}}
     <details class="simulator">
