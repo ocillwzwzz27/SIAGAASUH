@@ -57,6 +57,13 @@ class SensorController extends Controller
             ], 404);
         }
 
+        // Ambil pembacaan pintu sebelumnya dari database.
+        $previousDoorReading = SensorReading::where(
+            'session_id',
+            $session->id
+        )
+            ->orderByDesc('id')
+            ->first();
         // Semua data tetap disimpan, termasuk saat BPM = 0.
         $reading = SensorReading::create([
             'session_id' => $session->id,
@@ -82,13 +89,22 @@ class SensorController extends Controller
             );
         }
 
-        // Sensor pintu tidak menunggu konfirmasi BPM.
-        if ($reading->reed_status) {
-            $this->sendWithCooldown(
-                $session,
-                'door',
+        // Deteksi perubahan status pintu.
+        $currentDoorOpen = (bool) $reading->reed_status;
+
+        $previousDoorOpen = (bool) (
+            $previousDoorReading?->reed_status ?? false
+        );
+
+        // Notifikasi hanya ketika pintu berubah
+        // dari tertutup menjadi terbuka.
+        if ($currentDoorOpen && !$previousDoorOpen) {
+            AppNotification::kirim(
+                $session->parent_id,
                 'PERINGATAN Sensor Pintu',
-                'Sensor pintu terdeteksi terbuka / dilewati.'
+                'Pintu terdeteksi terbuka. Periksa kondisi dan lokasi anak.',
+                'sensor_alert',
+                $session->id
             );
         }
 

@@ -33,25 +33,35 @@ if (root) {
     let dismissedAlert = '';
     let activeAlert = '';
 
+
     const renderAlert = data => {
         const messages = [];
 
         if (['rendah', 'tinggi'].includes(data.status_bpm)) {
-            messages.push(`BPM ${data.bpm} (${data.status_bpm.toUpperCase()})`);
+            messages.push(
+                `BPM ${data.bpm} (${data.status_bpm.toUpperCase()})`
+            );
         }
 
         if (data.status_spo2 === 'rendah') {
             messages.push(`SpO2 ${data.spo2}% (RENDAH)`);
         }
 
-        if (Boolean(data.reed_status)) {
-            messages.push('Sensor pintu terdeteksi TERBUKA / TERLEWATI');
+        // Riwayat kejadian pintu terbuka.
+        // Tetap ditampilkan meskipun pintu sudah tertutup.
+        const doorAlert = data.latest_door_alert;
+
+        if (doorAlert && doorAlert.id) {
+            messages.push(
+                `PINTU PERNAH TERBUKA: ${doorAlert.pesan} ` +
+                `(Pukul ${doorAlert.created_at})`
+            );
         }
 
         const signature = [
             data.status_bpm,
             data.status_spo2,
-            Boolean(data.reed_status)
+            doorAlert?.id ?? ''
         ].join('|');
 
         if (signature !== activeAlert) {
@@ -67,14 +77,11 @@ if (root) {
         }
 
         el.alertDesc.textContent =
-            messages.join(' | ') + ' — Periksa kondisi anak dan pemasangan sensor.';
+            messages.join(' | ') +
+            ' — Periksa kondisi anak dan pemasangan sensor.';
+
         el.alertBox.classList.add('is-visible');
     };
-
-    el.alertClose?.addEventListener('click', () => {
-        dismissedAlert = activeAlert;
-        el.alertBox?.classList.remove('is-visible');
-    });
 
     const render = data => {
         if (hasValue(data.bpm)) {

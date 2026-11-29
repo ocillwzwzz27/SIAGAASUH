@@ -239,6 +239,15 @@ class SessionController extends Controller
         $reading = $session->latestReading;
         $checkin = $session->latestCheckin;
 
+        // Ambil kejadian pintu terbuka terakhir.
+        $latestDoorAlert = AppNotification::where(
+            'session_id',
+            $session->id
+        )
+            ->where('judul', 'PERINGATAN Sensor Pintu')
+            ->latest('id')
+            ->first();
+
         // Ambil status konfirmasi dari filter SensorController.
         $filter = Cache::get("sensor_filter_session_{$session->id}", []);
 
@@ -277,6 +286,13 @@ class SessionController extends Controller
         }
 
         return response()->json([
+            'latest_door_alert' => $latestDoorAlert ? [
+                'id' => $latestDoorAlert->id,
+                'pesan' => $latestDoorAlert->pesan,
+                'created_at' => $latestDoorAlert
+                    ->created_at
+                    ->format('H:i:s'),
+            ] : null,
             'bpm' => $reading?->bpm,
             'spo2' => $reading?->spo2,
             'reed_status' => $reading?->reed_status,
