@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\CareSession;
 use App\Models\CaregiverProfile;
+use App\Models\SensorReading;
+use App\Models\User;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
@@ -34,6 +36,75 @@ class DashboardController extends Controller
             ->take(5)
             ->get();
 
-        return view('admin.dashboard', compact('stats', 'pengasuh_menunggu', 'sesi_terbaru'));
+        // Tren 7 hari terakhir (jumlah sesi & pendapatan)
+        $chartDays = collect(range(6, 0))->map(function ($daysAgo) {
+            $date = Carbon::today()->subDays($daysAgo);
+            $count = CareSession::whereDate('created_at', $date)->count();
+            $revenue = CareSession::where('status_pembayaran', 'lunas')
+                ->whereDate('paid_at', $date)
+                ->sum('total_biaya');
+
+            return [
+                'label' => $date->translatedFormat('D'),
+                'date' => $date->format('d M'),
+                'sessions' => $count,
+                'revenue' => (float) $revenue,
+            ];
+        });
+
+        // Peringatan IoT Kritis Terbaru (BPM < 60 / > 140 atau Sensor Pintu terbuka)
+        $alert_kritis = SensorReading::with(['session.child', 'session.caregiver'])
+            ->where(function ($q) {
+                $q->where('bpm', '<', 60)
+                    ->orWhere('bpm', '>', 140)
+                    ->orWhere('reed_status', true);
+            })
+            ->latest('recorded_at')
+            ->take(5)
+            ->get();
+
+        return view('admin.dashboard', compact(
+            'stats',
+            'pengasuh_menunggu',
+            'sesi_terbaru',
+            'chartDays',
+            'alert_kritis'
+        ));
+    }
+
+    public function exportSessions()
+    {
+        $sessions = CareSession::with(['parent', 'caregiver', 'child'])
+            ->latest()
+            ->get();
+
+        $filename = 'siagasuh-laporan-sesi-' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($sessions) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'ID Sesi', 'Order ID', 'Tanggal', 'Orang Tua', 'Anak',
+                'Pengasuh', 'Layanan', 'Status Sesi', 'Status Pembayaran',
+                'Total Biaya (Rp)', 'Rating',
+            ]);
+
+            foreach ($sessions as $s) {
+                fputcsv($out, [
+                    $s->id,
+                    $s->order_id ?? '-',
+                    $s->created_at->format('Y-m-d H:i'),
+                    $s->parent->name ?? '-',
+                    $s->child->nama ?? '-',
+                    $s->caregiver->name ?? '-',
+                    strtoupper($s->jenis_layanan),
+                    ucfirst($s->status),
+                    strtoupper($s->status_pembayaran ?? 'belum_bayar'),
+                    (float) ($s->total_biaya ?? 0),
+                    $s->rating ?? '-',
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 }

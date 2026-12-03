@@ -11,9 +11,14 @@
         {{-- Banner Gradient --}}
         <div class="gradient-purple h-24 relative">
             <div class="absolute -bottom-9 left-5">
-                <div class="w-18 h-18 bg-white rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-siaga font-bold text-2xl">
-                    {{ strtoupper(substr($profile->user->name, 0, 1)) }}
-                </div>
+                @php $cgFoto = $profile->foto_profil ?? $profile->user->foto; @endphp
+                @if($cgFoto)
+                    <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $profile->user->name }}" class="w-18 h-18 bg-white rounded-2xl border-4 border-white shadow-lg object-cover">
+                @else
+                    <div class="w-18 h-18 bg-white rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-siaga font-bold text-2xl">
+                        {{ strtoupper(substr($profile->user->name, 0, 1)) }}
+                    </div>
+                @endif
             </div>
             <div class="absolute top-3 right-3">
                 <span class="badge-verified text-[11px] px-2.5 py-1">

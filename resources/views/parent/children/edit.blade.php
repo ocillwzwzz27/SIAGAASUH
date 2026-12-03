@@ -33,13 +33,14 @@
 
             <div>
                 <label class="label">Foto Anak (Opsional, maks. 2MB)</label>
-                @if($child->foto)
-                    <div class="mb-2 flex items-center gap-3">
-                        <img src="{{ asset('storage/' . $child->foto) }}" alt="{{ $child->nama }}" class="w-12 h-12 rounded-xl object-cover border border-purple-100">
-                        <span class="text-[11px] text-gray-500">Foto saat ini tersimpan</span>
-                    </div>
-                @endif
-                <input type="file" name="foto" accept="image/*" class="input text-xs py-2 bg-gray-50">
+                <div class="mb-2 flex items-center gap-3">
+                    <img id="childFotoPreview"
+                         src="{{ $child->foto ? asset('storage/' . $child->foto) : '' }}"
+                         alt="{{ $child->nama }}"
+                         class="{{ $child->foto ? '' : 'hidden' }} w-14 h-14 rounded-2xl object-cover border border-purple-100">
+                    <span class="text-[11px] text-gray-500">{{ $child->foto ? 'Foto saat ini tersimpan' : 'Belum ada foto anak' }}</span>
+                </div>
+                <input type="file" name="foto" id="childFotoInput" accept="image/*" class="input text-xs py-2 bg-gray-50">
             </div>
 
             <div>
@@ -57,3 +58,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('childFotoInput')?.addEventListener('change', function (e) {
+    const file = e.target.files?.[0];
+    const preview = document.getElementById('childFotoPreview');
+    if (!file || !preview) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        preview.src = ev.target.result;
+        preview.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+@endpush

@@ -52,9 +52,14 @@
         @forelse($caregivers as $cg)
             <div class="card p-4 border border-purple-100 space-y-3">
                 <div class="flex items-start gap-3">
-                    <div class="w-12 h-12 bg-purple-100 text-siaga rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0">
-                        {{ strtoupper(substr($cg->user->name, 0, 1)) }}
-                    </div>
+                    @php $cgFoto = $cg->foto_profil ?? $cg->user->foto; @endphp
+                    @if($cgFoto)
+                        <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $cg->user->name }}" class="w-12 h-12 rounded-2xl object-cover border border-purple-100 flex-shrink-0">
+                    @else
+                        <div class="w-12 h-12 bg-purple-100 text-siaga rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0">
+                            {{ strtoupper(substr($cg->user->name, 0, 1)) }}
+                        </div>
+                    @endif
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5">
                             <h3 class="font-bold text-sm text-gray-800 truncate">{{ $cg->user->name }}</h3>

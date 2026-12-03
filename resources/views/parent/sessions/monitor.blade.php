@@ -231,9 +231,14 @@
         </div>
 
         <div class="flex items-center gap-3">
-            <div class="w-12 h-12 rounded-2xl bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg flex-shrink-0">
-                {{ strtoupper(substr($cg->name, 0, 1)) }}
-            </div>
+            @php $cgFoto = $cgProfile?->foto_profil ?? $cg->foto; @endphp
+            @if($cgFoto)
+                <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $cg->name }}" class="w-12 h-12 rounded-2xl object-cover border border-purple-100 flex-shrink-0">
+            @else
+                <div class="w-12 h-12 rounded-2xl bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg flex-shrink-0">
+                    {{ strtoupper(substr($cg->name, 0, 1)) }}
+                </div>
+            @endif
             <div class="flex-1 min-w-0">
                 <h3 class="font-bold text-sm text-gray-900 truncate">{{ $cg->name }}</h3>
                 <p class="text-xs text-gray-500 mt-0.5">

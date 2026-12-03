@@ -30,7 +30,10 @@
 
             <div>
                 <label class="label">Foto Anak (Opsional, maks. 2MB)</label>
-                <input type="file" name="foto" accept="image/*" class="input text-xs py-2 bg-gray-50">
+                <div class="flex items-center gap-3 mt-1">
+                    <img id="childFotoPreview" src="" alt="Preview" class="hidden w-14 h-14 rounded-2xl object-cover border border-purple-100">
+                    <input type="file" name="foto" id="childFotoInput" accept="image/*" class="input text-xs py-2 bg-gray-50 flex-1">
+                </div>
             </div>
 
             <div>
@@ -47,3 +50,19 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('childFotoInput')?.addEventListener('change', function (e) {
+    const file = e.target.files?.[0];
+    const preview = document.getElementById('childFotoPreview');
+    if (!file || !preview) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        preview.src = ev.target.result;
+        preview.classList.remove('hidden');
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+@endpush

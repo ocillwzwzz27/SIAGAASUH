@@ -129,9 +129,13 @@
                 <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-full bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        </div>
+                        @if(auth()->user()->foto)
+                            <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="w-12 h-12 rounded-full object-cover border border-purple-100">
+                        @else
+                            <div class="w-12 h-12 rounded-full bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg">
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            </div>
+                        @endif
                         <div>
                             <h3 class="font-bold text-base text-gray-900">{{ auth()->user()->name }}</h3>
                             <p class="text-xs text-gray-500">{{ auth()->user()->email }}</p>
@@ -144,6 +148,16 @@
                 </div>
 
                 <div class="space-y-2 border-t border-gray-100 pt-3">
+                    <a href="{{ route('parent.profile.edit') }}" class="flex items-center justify-between p-3 rounded-2xl hover:bg-purple-50/60 transition text-gray-700">
+                        <div class="flex items-center gap-3">
+                            <div class="w-9 h-9 rounded-xl bg-purple-100 text-siaga flex items-center justify-center">
+                                <i class="fa-solid fa-user-pen"></i>
+                            </div>
+                            <span class="text-sm font-semibold">Profil &amp; Foto Akun</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-xs text-gray-400"></i>
+                    </a>
+
                     <a href="{{ route('parent.children.index') }}" class="flex items-center justify-between p-3 rounded-2xl hover:bg-purple-50/60 transition text-gray-700">
                         <div class="flex items-center gap-3">
                             <div class="w-9 h-9 rounded-xl bg-purple-100 text-siaga flex items-center justify-center">
