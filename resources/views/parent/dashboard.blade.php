@@ -167,9 +167,14 @@
                         $rating = $cg->rating > 0 ? number_format($cg->rating, 1) : 'Baru';
                     @endphp
                     <div class="parent-caregiver-card">
-                        <div class="parent-caregiver-avatar">
-                            {{ strtoupper(substr($cg->user->name, 0, 1)) }}
-                        </div>
+                        @php $cgFoto = $cg->foto_profil ?? $cg->user->foto; @endphp
+                        @if($cgFoto)
+                            <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $cg->user->name }}" class="parent-caregiver-avatar object-cover">
+                        @else
+                            <div class="parent-caregiver-avatar">
+                                {{ strtoupper(substr($cg->user->name, 0, 1)) }}
+                            </div>
+                        @endif
 
                         <div>
                             <h4 class="parent-caregiver-name" title="{{ $cg->user->name }}">{{ $cg->user->name }}</h4>

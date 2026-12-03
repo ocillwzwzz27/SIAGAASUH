@@ -96,4 +96,13 @@ class ChildController extends Controller
 
         return back()->with('success', 'Perangkat berhasil ditambahkan!');
     }
+
+    public function destroyDevice($childId, $deviceId)
+    {
+        $child = Child::where('parent_id', auth()->id())->findOrFail($childId);
+        $device = Device::where('child_id', $child->id)->findOrFail($deviceId);
+        $device->delete();
+
+        return back()->with('success', 'Perangkat IoT berhasil dilepas dari profil anak.');
+    }
 }

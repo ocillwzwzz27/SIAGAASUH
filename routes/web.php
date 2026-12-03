@@ -52,15 +52,21 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Session Monitor
     Route::get('/sessions', [Admin\SessionMonitorController::class, 'index'])->name('sessions.index');
     Route::get('/sessions/{id}', [Admin\SessionMonitorController::class, 'show'])->name('sessions.show');
+    Route::get('/export/sessions', [Admin\DashboardController::class, 'exportSessions'])->name('export.sessions');
 });
 
 // ===================== ORANG TUA ROUTES =====================
 Route::middleware(['auth', 'role:orang_tua'])->prefix('parent')->name('parent.')->group(function () {
     Route::get('/dashboard', [ParentCtrl\DashboardController::class, 'index'])->name('dashboard');
 
+    // Profile
+    Route::get('/profile', [ParentCtrl\ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ParentCtrl\ProfileController::class, 'update'])->name('profile.update');
+
     // Children
     Route::resource('children', ParentCtrl\ChildController::class)->except(['show']);
     Route::post('/children/{childId}/device', [ParentCtrl\ChildController::class, 'addDevice'])->name('children.addDevice');
+    Route::delete('/children/{childId}/device/{deviceId}', [ParentCtrl\ChildController::class, 'destroyDevice'])->name('children.destroyDevice');
 
     // Caregivers
     Route::get('/caregivers', [ParentCtrl\CaregiverController::class, 'index'])->name('caregivers.index');

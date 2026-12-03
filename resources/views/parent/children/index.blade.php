@@ -125,7 +125,16 @@
                                                 <span class="font-bold text-gray-900 block truncate">{{ $dev->nama_perangkat }}</span>
                                                 <span class="font-mono text-[11px] text-siaga font-semibold">{{ $dev->device_code }}</span>
                                             </div>
-                                            <span class="badge-verified text-[10px] flex-shrink-0">Aktif</span>
+                                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                                <span class="badge-verified text-[10px]">Aktif</span>
+                                                <form action="{{ route('parent.children.destroyDevice', [$ch->id, $dev->id]) }}" method="POST" data-confirm="Lepaskan perangkat IoT ini dari profil anak?">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit" title="Hapus Perangkat" class="w-6 h-6 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 flex items-center justify-center text-[10px]">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
                                         </div>
 
                                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-purple-100/80">

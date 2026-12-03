@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Caregiver;
 use App\Http\Controllers\Controller;
 use App\Models\CaregiverProfile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class ProfileController extends Controller
 {
@@ -16,9 +17,14 @@ class ProfileController extends Controller
 
     public function update(Request $request)
     {
-        $profile = auth()->user()->caregiverProfile;
+        $user = auth()->user();
+        $profile = $user->caregiverProfile;
 
         $request->validate([
+            'name' => 'required|string|max:100',
+            'phone' => 'required|string|max:20',
+            'password' => 'nullable|string|min:6|confirmed',
+            'foto_profil' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'nik' => 'required|digits:16',
             'alamat_domisili' => 'required|string|max:500',
             'pendidikan_terakhir' => 'required|string|max:100',
@@ -31,6 +37,14 @@ class ProfileController extends Controller
             'dokumen_surat_pengalaman' => ($profile && $profile->dokumen_surat_pengalaman ? 'nullable' : 'required') . '|file|mimes:jpg,jpeg,png,pdf|max:3072',
         ]);
 
+        $userData = [
+            'name' => $request->name,
+            'phone' => $request->phone,
+        ];
+        if ($request->filled('password')) {
+            $userData['password'] = Hash::make($request->password);
+        }
+
         $data = $request->only([
             'nik',
             'alamat_domisili',
@@ -39,6 +53,14 @@ class ProfileController extends Controller
             'kompetensi',
             'pengalaman',
         ]);
+
+        if ($request->hasFile('foto_profil')) {
+            $fotoPath = $request->file('foto_profil')->store('profiles', 'public');
+            $data['foto_profil'] = $fotoPath;
+            $userData['foto'] = $fotoPath;
+        }
+
+        $user->update($userData);
 
         if ($request->hasFile('foto_identitas')) {
             $data['foto_identitas'] = $request->file('foto_identitas')->store('identitas', 'public');

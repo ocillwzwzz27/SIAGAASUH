@@ -67,6 +67,35 @@
             @csrf
             @method('PUT')
 
+            {{-- Foto Profil Mitra --}}
+            @php $cgFoto = $profile->foto_profil ?? auth()->user()->foto; @endphp
+            <div class="flex flex-col items-center text-center gap-2.5 pb-3 border-b border-gray-100">
+                @if($cgFoto)
+                    <img id="cgFotoPreview" src="{{ asset('storage/' . $cgFoto) }}" alt="{{ auth()->user()->name }}"
+                         class="w-20 h-20 rounded-full object-cover border-4 border-purple-100 shadow">
+                @else
+                    <div id="cgFotoFallback" class="w-20 h-20 rounded-full bg-purple-100 text-siaga flex items-center justify-center font-bold text-2xl border-4 border-purple-50 shadow">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                    </div>
+                    <img id="cgFotoPreview" src="" alt="Preview" class="hidden w-20 h-20 rounded-full object-cover border-4 border-purple-100 shadow">
+                @endif
+                <label class="cursor-pointer inline-flex items-center gap-1.5 bg-purple-50 hover:bg-purple-100 text-siaga text-xs font-bold px-3.5 py-1.5 rounded-full transition">
+                    <i class="fa-solid fa-camera"></i> Ganti Foto Profil
+                    <input type="file" name="foto_profil" id="cgFotoInput" accept="image/*" class="hidden">
+                </label>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+                <div>
+                    <label class="label font-bold">Nama Lengkap (Sesuai KTP)</label>
+                    <input type="text" name="name" value="{{ old('name', auth()->user()->name) }}" required class="input text-sm">
+                </div>
+                <div>
+                    <label class="label font-bold">Nomor WhatsApp / HP</label>
+                    <input type="text" name="phone" value="{{ old('phone', auth()->user()->phone) }}" required class="input text-sm">
+                </div>
+            </div>
+
             <div>
                 <label class="label font-bold">Nomor Induk Kependudukan (NIK - 16 Digit)</label>
                 <input type="text" name="nik" value="{{ old('nik', $profile->nik) }}" required maxlength="16" placeholder="16 digit nomor KTP" class="input font-mono text-sm">
@@ -132,6 +161,12 @@
                 @endforeach
             </div>
 
+            <div class="pt-2 border-t border-gray-100 space-y-3">
+                <p class="text-xs font-bold text-gray-600 uppercase">Ubah Kata Sandi (Opsional)</p>
+                <input type="password" name="password" minlength="6" placeholder="Kata sandi baru (kosongkan jika tidak diubah)" class="input text-sm">
+                <input type="password" name="password_confirmation" minlength="6" placeholder="Konfirmasi kata sandi baru" class="input text-sm">
+            </div>
+
             <div class="pt-2">
                 <button type="submit" class="w-full btn-primary py-3 rounded-2xl font-bold shadow-lg shadow-purple-500/30">
                     Simpan &amp; Ajukan Verifikasi
@@ -141,3 +176,23 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+document.getElementById('cgFotoInput')?.addEventListener('change', function (e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const preview = document.getElementById('cgFotoPreview');
+    const fallback = document.getElementById('cgFotoFallback');
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        if (preview) {
+            preview.src = ev.target.result;
+            preview.classList.remove('hidden');
+        }
+        fallback?.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+});
+</script>
+@endpush

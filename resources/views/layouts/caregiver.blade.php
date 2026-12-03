@@ -130,9 +130,14 @@
                 <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-4"></div>
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-3">
-                        <div class="w-12 h-12 rounded-full bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg">
-                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
-                        </div>
+                        @php $cgAvatar = $cgProfile?->foto_profil ?? auth()->user()->foto; @endphp
+                        @if($cgAvatar)
+                            <img src="{{ asset('storage/' . $cgAvatar) }}" alt="{{ auth()->user()->name }}" class="w-12 h-12 rounded-full object-cover border border-purple-100">
+                        @else
+                            <div class="w-12 h-12 rounded-full bg-purple-100 text-siaga flex items-center justify-center font-bold text-lg">
+                                {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                            </div>
+                        @endif
                         <div>
                             <h3 class="font-bold text-base text-gray-900">{{ auth()->user()->name }}</h3>
                             <p class="text-xs text-gray-500">{{ auth()->user()->email }}</p>
