@@ -46,7 +46,7 @@
             <div class="login-field login-field--password">
                 <div class="input-wrap">
                     <span class="input-icon"><i class="fas fa-key"></i></span>
-                    <input type="password" id="pwd" name="password" required placeholder="••••••••">
+                    <input type="password" id="pwd" name="password" required placeholder="Kata sandi">
                     <button type="button" id="togglePassword" class="input-toggle" aria-label="Tampilkan kata sandi">
                         <i class="fas fa-eye" id="eyeIcon"></i>
                     </button>

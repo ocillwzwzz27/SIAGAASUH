@@ -30,48 +30,111 @@ if (root) {
         target.replaceChildren(span);
     };
 
-    let dismissedAlert = '';
-    let activeAlert = '';
 
+    // ==========================================
+    // PENGELOLAAN PERINGATAN KRITIS
+    // ==========================================
+
+    // Penyimpanan berdasarkan URL sesi agar setiap sesi terpisah.
+    const alertStorageKey = `siagaasuh_alert_${sensorUrl}`;
+
+    const readStorage = key => {
+        try {
+            return localStorage.getItem(key);
+        } catch (error) {
+            console.warn('LocalStorage tidak tersedia:', error);
+            return null;
+        }
+    };
+
+    const writeStorage = (key, value) => {
+        try {
+            if (value === null) {
+                localStorage.removeItem(key);
+            } else {
+                localStorage.setItem(key, value);
+            }
+        } catch (error) {
+            console.warn('Gagal menyimpan status alert:', error);
+        }
+    };
+
+    let dismissedDoorAlertId = readStorage(
+        `${alertStorageKey}_door`
+    );
+
+    let dismissedHealthSignature = readStorage(
+        `${alertStorageKey}_health`
+    );
+
+    let currentDoorAlertId = null;
+    let currentHealthSignature = '';
 
     const renderAlert = data => {
         const messages = [];
 
+        // ------------------------------------------
+        // 1. PERINGATAN BPM DAN SPO2
+        // ------------------------------------------
+
+        const healthMessages = [];
+
         if (['rendah', 'tinggi'].includes(data.status_bpm)) {
-            messages.push(
+            healthMessages.push(
                 `BPM ${data.bpm} (${data.status_bpm.toUpperCase()})`
             );
         }
 
         if (data.status_spo2 === 'rendah') {
-            messages.push(`SpO2 ${data.spo2}% (RENDAH)`);
+            healthMessages.push(
+                `SpO2 ${data.spo2}% (RENDAH)`
+            );
         }
 
-        // Riwayat kejadian pintu terbuka.
-        // Tetap ditampilkan meskipun pintu sudah tertutup.
+        currentHealthSignature = [
+            data.status_bpm,
+            data.status_spo2
+        ].join('|');
+
+        // Jika kondisi kembali normal, izinkan peringatan
+        // muncul lagi apabila terjadi kondisi kritis berikutnya.
+        if (healthMessages.length === 0) {
+            dismissedHealthSignature = null;
+            writeStorage(`${alertStorageKey}_health`, null);
+        } else if (
+            dismissedHealthSignature !== currentHealthSignature
+        ) {
+            messages.push(...healthMessages);
+        }
+
+        // ------------------------------------------
+        // 2. PERINGATAN PINTU TERBUKA
+        // ------------------------------------------
+
         const doorAlert = data.latest_door_alert;
 
-        if (doorAlert && doorAlert.id) {
+        currentDoorAlertId = doorAlert?.id
+            ? String(doorAlert.id)
+            : null;
+
+        if (
+            doorAlert &&
+            doorAlert.id &&
+            currentDoorAlertId !== String(dismissedDoorAlertId)
+        ) {
             messages.push(
                 `PINTU PERNAH TERBUKA: ${doorAlert.pesan} ` +
                 `(Pukul ${doorAlert.created_at})`
             );
         }
 
-        const signature = [
-            data.status_bpm,
-            data.status_spo2,
-            doorAlert?.id ?? ''
-        ].join('|');
-
-        if (signature !== activeAlert) {
-            activeAlert = signature;
-            dismissedAlert = '';
-        }
+        // ------------------------------------------
+        // 3. TAMPILKAN ALERT
+        // ------------------------------------------
 
         if (!el.alertBox || !el.alertDesc) return;
 
-        if (!messages.length || dismissedAlert === signature) {
+        if (messages.length === 0) {
             el.alertBox.classList.remove('is-visible');
             return;
         }
@@ -82,6 +145,39 @@ if (root) {
 
         el.alertBox.classList.add('is-visible');
     };
+
+    // ------------------------------------------
+    // 4. TOMBOL X UNTUK MENUTUP PERINGATAN
+    // ------------------------------------------
+
+    if (el.alertClose) {
+        el.alertClose.addEventListener('click', () => {
+
+            // Tandai kejadian pintu ini sudah ditutup.
+            if (currentDoorAlertId) {
+                dismissedDoorAlertId = currentDoorAlertId;
+
+                writeStorage(
+                    `${alertStorageKey}_door`,
+                    dismissedDoorAlertId
+                );
+            }
+
+            // Tandai kondisi BPM/SpO2 saat ini sudah ditutup.
+            if (currentHealthSignature) {
+                dismissedHealthSignature = currentHealthSignature;
+
+                writeStorage(
+                    `${alertStorageKey}_health`,
+                    dismissedHealthSignature
+                );
+            }
+
+            // Sembunyikan peringatan langsung.
+            el.alertBox?.classList.remove('is-visible');
+        });
+    }
+
 
     const render = data => {
         if (hasValue(data.bpm)) {
