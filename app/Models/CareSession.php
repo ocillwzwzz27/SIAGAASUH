@@ -27,14 +27,20 @@ class CareSession extends Model
         'metode_pembayaran',
         'snap_token',
         'paid_at',
+        'caregiver_lat',
+        'caregiver_lng',
+        'caregiver_location_at',
     ];
 
     protected $casts = [
         'started_at' => 'datetime',
         'ended_at' => 'datetime',
         'paid_at' => 'datetime',
+        'caregiver_location_at' => 'datetime',
         'rating' => 'decimal:2',
         'total_biaya' => 'decimal:2',
+        'caregiver_lat' => 'float',
+        'caregiver_lng' => 'float',
     ];
 
     public function parent()

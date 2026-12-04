@@ -7,12 +7,14 @@
 @section('content')
 @php
     $latest = $session->latestReading;
-    $hasCoords = $latest && $latest->latitude !== null && $latest->longitude !== null;
+    $gpsLat = $session->caregiver_lat ?? $latest?->latitude;
+    $gpsLng = $session->caregiver_lng ?? $latest?->longitude;
+    $hasCoords = $gpsLat !== null && $gpsLng !== null;
     $mapEmbedUrl = $hasCoords
         ? sprintf(
             'https://www.openstreetmap.org/export/embed.html?bbox=%f,%f,%f,%f&layer=mapnik&marker=%f,%f',
-            $latest->longitude - 0.004, $latest->latitude - 0.004, $latest->longitude + 0.004, $latest->latitude + 0.004,
-            $latest->latitude, $latest->longitude
+            $gpsLng - 0.004, $gpsLat - 0.004, $gpsLng + 0.004, $gpsLat + 0.004,
+            $gpsLat, $gpsLng
         )
         : '';
 @endphp
@@ -100,7 +102,7 @@
                     <i class="fas fa-map-marker-alt text-siaga"></i> Lokasi GPS Perangkat Terakhir
                 </h3>
                 @if($hasCoords)
-                    <a href="https://www.google.com/maps?q={{ $latest->latitude }},{{ $latest->longitude }}" target="_blank" class="text-xs text-siaga font-semibold hover:underline">
+                    <a href="https://www.google.com/maps?q={{ $gpsLat }},{{ $gpsLng }}" target="_blank" class="text-xs text-siaga font-semibold hover:underline">
                         Buka Google Maps &rarr;
                     </a>
                 @endif
@@ -111,8 +113,8 @@
                     <iframe src="{{ $mapEmbedUrl }}" class="w-full h-56 border-0" loading="lazy" title="Peta Lokasi Anak"></iframe>
                 </div>
                 <div class="flex items-center justify-between text-xs text-gray-500">
-                    <span>{{ $latest->location_name ?? 'Titik GPS aktif' }}</span>
-                    <span class="font-mono">{{ number_format($latest->latitude, 5) }}, {{ number_format($latest->longitude, 5) }}</span>
+                    <span>{{ $session->caregiver_lat !== null ? 'Lokasi Live Pengasuh' : ($latest?->location_name ?? 'Titik GPS aktif') }}</span>
+                    <span class="font-mono">{{ number_format($gpsLat, 5) }}, {{ number_format($gpsLng, 5) }}</span>
                 </div>
             @else
                 <div class="p-8 rounded-xl bg-gray-50 border border-dashed border-gray-200 text-center text-xs text-gray-400">

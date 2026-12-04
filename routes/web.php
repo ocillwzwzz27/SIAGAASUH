@@ -43,6 +43,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/notifications', [Admin\NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [Admin\NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [Admin\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    Route::delete('/notifications/{id}', [Admin\NotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::delete('/notifications', [Admin\NotificationController::class, 'destroyAll'])->name('notifications.destroyAll');
 
     // Caregiver Verification
     Route::get('/caregiver', [Admin\CaregiverVerificationController::class, 'index'])->name('caregiver.index');
@@ -88,6 +90,8 @@ Route::middleware(['auth', 'role:orang_tua'])->prefix('parent')->name('parent.')
     Route::get('/notifications', [ParentCtrl\NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [ParentCtrl\NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [ParentCtrl\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    Route::delete('/notifications/{id}', [ParentCtrl\NotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::delete('/notifications', [ParentCtrl\NotificationController::class, 'destroyAll'])->name('notifications.destroyAll');
 });
 
 // ===================== PENGASUH ROUTES =====================
@@ -102,10 +106,13 @@ Route::middleware(['auth', 'role:pengasuh'])->prefix('caregiver')->name('caregiv
     Route::get('/sessions', [Caregiver\SessionController::class, 'index'])->name('sessions.index');
     Route::post('/sessions/{id}/confirm', [Caregiver\SessionController::class, 'confirm'])->name('sessions.confirm');
     Route::post('/sessions/{id}/checkin', [Caregiver\SessionController::class, 'checkin'])->name('sessions.checkin');
+    Route::post('/sessions/{id}/location', [Caregiver\SessionController::class, 'updateLocation'])->name('sessions.location');
     Route::post('/sessions/{id}/end', [Caregiver\SessionController::class, 'end'])->name('sessions.end');
 
     // Notifications
     Route::get('/notifications', [Caregiver\NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/{id}/read', [Caregiver\NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [Caregiver\NotificationController::class, 'markAllRead'])->name('notifications.readAll');
+    Route::delete('/notifications/{id}', [Caregiver\NotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::delete('/notifications', [Caregiver\NotificationController::class, 'destroyAll'])->name('notifications.destroyAll');
 });

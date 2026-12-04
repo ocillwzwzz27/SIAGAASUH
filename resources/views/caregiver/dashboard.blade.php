@@ -128,7 +128,27 @@
                 @endif
             </div>
 
-            {{-- Check-In Foto Kondisi Anak Tiap 1 Jam --}}
+            {{-- Share Lokasi Live GPS Pengasuh --}}
+            <div class="p-3 bg-white rounded-2xl border border-purple-100 flex items-center justify-between gap-2"
+                 id="cg-gps-box"
+                 data-location-url="{{ route('caregiver.sessions.location', $sesi_aktif->id) }}">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-green-100 text-green-700 flex items-center justify-center text-xs flex-shrink-0">
+                        <i class="fa-solid fa-location-crosshairs"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <p class="text-xs font-bold text-gray-800">Share Lokasi Live</p>
+                        <p class="text-[10px] text-gray-500 truncate" id="cg-gps-status">
+                            {{ $sesi_aktif->caregiver_location_at ? 'Terakhir: ' . $sesi_aktif->caregiver_location_at->format('H:i:s') . ' WIB' : 'Mengaktifkan GPS browser...' }}
+                        </p>
+                    </div>
+                </div>
+                <button type="button" id="btn-cg-gps" class="btn-outline text-[10px] py-1.5 px-2.5 rounded-xl flex-shrink-0">
+                    Perbarui
+                </button>
+            </div>
+
+            {{-- Check-In Foto Kondisi Anak Tiap 1 Jam (Wajib Kamera Langsung) --}}
             @php
                 $lastCheckin = $sesi_aktif->latestCheckin;
                 $refTime = $lastCheckin?->checked_in_at ?? $sesi_aktif->started_at ?? now();
@@ -138,7 +158,7 @@
             <div class="p-3 bg-white rounded-2xl border {{ $isDue ? 'border-amber-300 bg-amber-50/40' : 'border-purple-100' }} space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold text-gray-800 flex items-center gap-1.5">
-                        <i class="fa-solid fa-camera text-siaga"></i> Verifikasi Foto Anak (1 Jam)
+                        <i class="fa-solid fa-camera text-siaga"></i> Foto Kamera Langsung (1 Jam)
                     </span>
                     @if($isDue)
                         <span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
@@ -155,14 +175,36 @@
                     @endif
                 </div>
 
-                <form action="{{ route('caregiver.sessions.checkin', $sesi_aktif->id) }}" method="POST" enctype="multipart/form-data" class="space-y-2">
+                <form action="{{ route('caregiver.sessions.checkin', $sesi_aktif->id) }}" method="POST" class="space-y-2.5" id="cg-checkin-form">
                     @csrf
-                    <input type="file" name="foto" accept="image/*" capture="environment" required
-                        class="input text-xs py-1.5 bg-gray-50">
+                    <input type="hidden" name="foto_base64" id="cg-foto-base64">
+
+                    {{-- Live Camera Viewport --}}
+                    <div class="rounded-xl overflow-hidden bg-gray-900 relative hidden" id="cg-cam-wrap">
+                        <video id="cg-cam-video" autoplay playsinline muted class="w-full h-48 object-cover"></video>
+                    </div>
+                    <img id="cg-cam-preview" src="" alt="Hasil Foto" class="hidden w-full h-48 object-cover rounded-xl border border-purple-200">
+                    <canvas id="cg-cam-canvas" class="hidden"></canvas>
+                    <p id="cg-cam-error" class="hidden text-[11px] text-red-600 bg-red-50 p-2 rounded-xl"></p>
+
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-open-cam" class="flex-1 bg-purple-50 hover:bg-purple-100 text-siaga text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-video"></i> Buka Kamera Langsung
+                        </button>
+                        <button type="button" id="btn-snap-cam" class="hidden flex-1 bg-siaga hover:bg-purple-800 text-white text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-camera"></i> Ambil Foto
+                        </button>
+                        <button type="button" id="btn-retake-cam" class="hidden flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Foto Ulang
+                        </button>
+                    </div>
+
                     <input type="text" name="catatan" maxlength="300"
                         placeholder="Aktivitas anak saat ini (opsional, misal: Sedang makan siang)"
                         class="input text-xs py-2">
-                    <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+
+                    <button type="submit" id="btn-submit-checkin" disabled
+                        class="w-full bg-amber-500 hover:bg-amber-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold py-2.5 rounded-xl transition flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Foto Kondisi Anak
                     </button>
                 </form>
@@ -298,3 +340,124 @@
     </div>
 
 @endsection
+
+@if($sesi_aktif)
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+
+    // 1. Live GPS Sharing dari HP/Browser Pengasuh
+    const gpsBox = document.getElementById('cg-gps-box');
+    const gpsStatus = document.getElementById('cg-gps-status');
+    const btnGps = document.getElementById('btn-cg-gps');
+
+    const sendGps = () => {
+        if (!gpsBox || !navigator.geolocation) {
+            if (gpsStatus) gpsStatus.textContent = 'Browser tidak mendukung GPS';
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+                try {
+                    const res = await fetch(gpsBox.dataset.locationUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': csrf,
+                        },
+                        body: JSON.stringify({
+                            latitude: pos.coords.latitude,
+                            longitude: pos.coords.longitude,
+                        }),
+                    });
+                    const data = await res.json();
+                    if (res.ok && gpsStatus) {
+                        gpsStatus.textContent = `Lokasi aktif (${data.updated_at})`;
+                    }
+                } catch (_) {}
+            },
+            () => {
+                if (gpsStatus) gpsStatus.textContent = 'Izinkan akses lokasi di browser';
+            },
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    };
+
+    if (gpsBox) {
+        sendGps();
+        setInterval(sendGps, 15000);
+        btnGps?.addEventListener('click', sendGps);
+    }
+
+    // 2. Live Camera Capture (Tanpa Galeri)
+    const camWrap = document.getElementById('cg-cam-wrap');
+    const video = document.getElementById('cg-cam-video');
+    const canvas = document.getElementById('cg-cam-canvas');
+    const preview = document.getElementById('cg-cam-preview');
+    const hiddenInput = document.getElementById('cg-foto-base64');
+    const camErr = document.getElementById('cg-cam-error');
+    const btnOpen = document.getElementById('btn-open-cam');
+    const btnSnap = document.getElementById('btn-snap-cam');
+    const btnRetake = document.getElementById('btn-retake-cam');
+    const btnSubmit = document.getElementById('btn-submit-checkin');
+
+    let stream = null;
+
+    const stopStream = () => {
+        stream?.getTracks().forEach(t => t.stop());
+        stream = null;
+    };
+
+    const startCamera = async () => {
+        camErr?.classList.add('hidden');
+        try {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+            } catch (_) {
+                stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
+            if (video) video.srcObject = stream;
+            camWrap?.classList.remove('hidden');
+            preview?.classList.add('hidden');
+            btnOpen?.classList.add('hidden');
+            btnRetake?.classList.add('hidden');
+            btnSnap?.classList.remove('hidden');
+            if (btnSubmit) btnSubmit.disabled = true;
+            if (hiddenInput) hiddenInput.value = '';
+        } catch (err) {
+            if (camErr) {
+                camErr.textContent = 'Kamera tidak dapat diakses. Pastikan izin kamera di browser aktif.';
+                camErr.classList.remove('hidden');
+            }
+        }
+    };
+
+    btnOpen?.addEventListener('click', startCamera);
+    btnRetake?.addEventListener('click', startCamera);
+
+    btnSnap?.addEventListener('click', () => {
+        if (!video || !canvas) return;
+        const w = video.videoWidth || 640;
+        const h = video.videoHeight || 480;
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+        if (hiddenInput) hiddenInput.value = dataUrl;
+        if (preview) {
+            preview.src = dataUrl;
+            preview.classList.remove('hidden');
+        }
+        camWrap?.classList.add('hidden');
+        btnSnap?.classList.add('hidden');
+        btnRetake?.classList.remove('hidden');
+        if (btnSubmit) btnSubmit.disabled = false;
+        stopStream();
+    });
+});
+</script>
+@endpush
+@endif

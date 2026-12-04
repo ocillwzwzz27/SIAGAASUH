@@ -11,12 +11,21 @@
     <div class="notif-toolbar">
         <p class="notif-count"><strong>{{ $notifications->total() }}</strong> total notifikasi</p>
         @if($notifications->total() > 0)
-            <form action="{{ route('parent.notifications.readAll') }}" method="POST">
-                @csrf
-                <button type="submit" class="btn-soft">
-                    <i class="fas fa-check-double"></i> Tandai Semua Dibaca
-                </button>
-            </form>
+            <div class="flex items-center gap-2">
+                <form action="{{ route('parent.notifications.readAll') }}" method="POST">
+                    @csrf
+                    <button type="submit" class="btn-soft">
+                        <i class="fas fa-check-double"></i> Tandai Dibaca
+                    </button>
+                </form>
+                <form action="{{ route('parent.notifications.destroyAll') }}" method="POST" data-confirm="Hapus semua notifikasi?">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+                        <i class="fas fa-trash"></i> Hapus Semua
+                    </button>
+                </form>
+            </div>
         @endif
     </div>
 
@@ -49,14 +58,23 @@
                 <p class="notif-message">{{ $notif->pesan }}</p>
                 <div class="notif-foot">
                     <span class="notif-time"><i class="fas fa-clock"></i> {{ $notif->created_at->diffForHumans() }}</span>
-                    @if(!$notif->sudah_dibaca)
-                        <form action="{{ route('parent.notifications.read', $notif->id) }}" method="POST">
+                    <div class="flex items-center gap-3">
+                        @if(!$notif->sudah_dibaca)
+                            <form action="{{ route('parent.notifications.read', $notif->id) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="link-button">Tandai Dibaca</button>
+                            </form>
+                        @else
+                            <span class="notif-read"><i class="fas fa-check"></i> Dibaca</span>
+                        @endif
+                        <form action="{{ route('parent.notifications.destroy', $notif->id) }}" method="POST" data-confirm="Hapus notifikasi ini?">
                             @csrf
-                            <button type="submit" class="link-button">Tandai Dibaca</button>
+                            @method('DELETE')
+                            <button type="submit" class="text-[11px] font-semibold text-red-500 hover:text-red-700" title="Hapus">
+                                <i class="fas fa-trash"></i> Hapus
+                            </button>
                         </form>
-                    @else
-                        <span class="notif-read"><i class="fas fa-check"></i> Sudah dibaca</span>
-                    @endif
+                    </div>
                 </div>
             </div>
         </div>
