@@ -57,13 +57,6 @@ class SensorController extends Controller
             ], 404);
         }
 
-        // Ambil pembacaan pintu sebelumnya dari database.
-        $previousDoorReading = SensorReading::where(
-            'session_id',
-            $session->id
-        )
-            ->orderByDesc('id')
-            ->first();
         // Semua data tetap disimpan, termasuk saat BPM = 0.
         $reading = SensorReading::create([
             'session_id' => $session->id,
@@ -80,14 +73,7 @@ class SensorController extends Controller
         $status = $this->filterSensor($session->id, $reading);
 
         // Notifikasi kondisi sensor yang sudah terkonfirmasi.
-        if ($status['is_critical']) {
-            $this->sendWithCooldown(
-                $session,
-                'sensor',
-                'PERINGATAN Kondisi Anak!',
-                $this->buildAlertMessage($status)
-            );
-        }
+        $this->handleSensorAlert($session, $status);
 
         // Deteksi perubahan status pintu.
         $currentDoorOpen = (bool) $reading->reed_status;
@@ -221,31 +207,36 @@ class SensorController extends Controller
             . '. Periksa kondisi anak dan pastikan sensor terpasang dengan benar.';
     }
 
-    private function sendWithCooldown(
+    private function handleSensorAlert(
         CareSession $session,
-        string $type,
-        string $title,
-        string $message
+        array $status
     ): void {
-        $key = "sensor_alert_{$type}_session_{$session->id}";
+        $key = "sensor_alert_active_session_{$session->id}";
 
-        if (Cache::has($key)) {
+        // Kondisi sudah normal: reset status darurat.
+        if (!$status['is_critical']) {
+            Cache::forget($key);
             return;
         }
 
+        // Darurat masih berlangsung dan sudah pernah diberitahukan.
+        if (Cache::get($key, false)) {
+            return;
+        }
+
+        // Kirim satu notifikasi saat pertama kali darurat terkonfirmasi.
         AppNotification::kirim(
             $session->parent_id,
-            $title,
-            $message,
+            'PERINGATAN Kondisi Anak!',
+            $this->buildAlertMessage($status),
             'sensor_alert',
             $session->id
         );
 
-        Cache::put(
-            $key,
-            true,
-            now()->addMinutes(self::ALERT_COOLDOWN_MINUTES)
-        );
+        // Tandai bahwa kejadian darurat sudah diberitahukan.
+        // Tidak memakai cooldown agar tidak mengirim ulang
+        // selama kondisi darurat masih berlangsung.
+        Cache::forever($key, true);
     }
 
     public function getActiveSession(Request $request)
