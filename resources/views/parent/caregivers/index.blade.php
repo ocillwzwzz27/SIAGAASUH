@@ -25,8 +25,8 @@
             </button>
         </div>
 
-        {{-- Filter Pills Layanan --}}
-        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+        {{-- Filter Pills Layanan (Tanpa Scrollbar) --}}
+        <div class="flex flex-wrap items-center gap-1.5">
             @php
                 $layananAktif = request('layanan');
                 $filters = [
@@ -39,7 +39,7 @@
             @endphp
             @foreach($filters as $val => $label)
                 <a href="{{ route('parent.caregivers.index', array_filter(['layanan' => $val ?: null, 'q' => request('q')])) }}"
-                   class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition
+                   class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition
                    {{ $layananAktif === ($val ?: null) ? 'bg-siaga text-white shadow-sm' : 'bg-purple-50 text-gray-600 hover:bg-purple-100' }}">
                     {{ $label }}
                 </a>
@@ -50,19 +50,19 @@
     {{-- Caregivers List (Mobile Card) --}}
     <div class="space-y-3">
         @forelse($caregivers as $cg)
-            <div class="card p-4 border border-purple-100 space-y-3">
+            <div class="bg-white rounded-3xl p-4 border border-purple-100 shadow-xs space-y-3">
                 <div class="flex items-start gap-3">
                     @php $cgFoto = $cg->foto_profil ?? $cg->user->foto; @endphp
                     @if($cgFoto)
-                        <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $cg->user->name }}" class="w-12 h-12 rounded-2xl object-cover border border-purple-100 flex-shrink-0">
+                        <img src="{{ asset('storage/' . $cgFoto) }}" alt="{{ $cg->user->name }}" class="w-13 h-13 rounded-2xl object-cover border border-purple-100 flex-shrink-0">
                     @else
-                        <div class="w-12 h-12 bg-purple-100 text-siaga rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0">
+                        <div class="w-13 h-13 bg-purple-100 text-siaga rounded-2xl flex items-center justify-center font-bold text-lg flex-shrink-0">
                             {{ strtoupper(substr($cg->user->name, 0, 1)) }}
                         </div>
                     @endif
                     <div class="flex-1 min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <h3 class="font-bold text-sm text-gray-800 truncate">{{ $cg->user->name }}</h3>
+                            <h3 class="font-bold text-sm text-gray-900 truncate">{{ $cg->user->name }}</h3>
                             <i class="fas fa-check-circle text-green-500 text-xs flex-shrink-0" title="Terverifikasi"></i>
                         </div>
                         <div class="flex items-center gap-1 text-xs text-yellow-500 mt-0.5">
@@ -83,10 +83,10 @@
                     </div>
 
                     <div class="flex items-center gap-2">
-                        <a href="{{ route('parent.caregivers.show', $cg->id) }}" class="btn-outline text-xs py-2 px-3 rounded-xl">
+                        <a href="{{ route('parent.caregivers.show', $cg->id) }}" class="btn-outline text-xs py-2 px-3.5 rounded-xl">
                             Profil
                         </a>
-                        <a href="{{ route('parent.sessions.create', ['caregiver_id' => $cg->user_id]) }}" class="btn-primary text-xs py-2 px-3.5 rounded-xl">
+                        <a href="{{ route('parent.sessions.create', ['caregiver_id' => $cg->user_id]) }}" class="btn-primary text-xs py-2 px-4 rounded-xl">
                             Pesan
                         </a>
                     </div>

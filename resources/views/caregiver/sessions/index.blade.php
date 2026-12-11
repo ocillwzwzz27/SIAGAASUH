@@ -6,8 +6,8 @@
 
 @section('content')
 <div class="space-y-4">
-    {{-- Filter Status Pills --}}
-    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+    {{-- Filter Status Pills (Tanpa Scrollbar) --}}
+    <div class="flex flex-wrap items-center gap-1.5">
         @php
             $statusAktif = request('status');
             $filters = [
@@ -20,7 +20,7 @@
         @endphp
         @foreach($filters as $val => $label)
             <a href="{{ route('caregiver.sessions.index', array_filter(['status' => $val ?: null])) }}"
-               class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition
+               class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition
                {{ $statusAktif === ($val ?: null) ? 'bg-siaga text-white shadow-sm' : 'bg-purple-50 text-gray-600 hover:bg-purple-100' }}">
                 {{ $label }}
             </a>
