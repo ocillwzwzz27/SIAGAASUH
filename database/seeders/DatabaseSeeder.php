@@ -26,7 +26,7 @@ class DatabaseSeeder extends Seeder
         // Orang Tua Demo
         $parent = User::create([
             'name' => 'Budi Santoso',
-            'email' => 'orangtua@siagaasuh.com',
+            'email' => 'orang@siagaasuh.com',
             'password' => Hash::make('password'),
             'role' => 'orang_tua',
             'phone' => '081234567891',
