@@ -296,9 +296,11 @@ class SessionController extends Controller
             'bpm' => $reading?->bpm,
             'spo2' => $reading?->spo2,
             'reed_status' => $reading?->reed_status,
-            'latitude' => $reading?->latitude,
-            'longitude' => $reading?->longitude,
-            'location_name' => $reading?->location_name,
+            'latitude' => $session->caregiver_lat ?? $reading?->latitude,
+            'longitude' => $session->caregiver_lng ?? $reading?->longitude,
+            'location_name' => $session->caregiver_lat !== null
+                ? ('Lokasi Live Pengasuh' . ($session->caregiver_location_at ? ' (' . $session->caregiver_location_at->diffForHumans() . ')' : ''))
+                : $reading?->location_name,
             'recorded_at' => $reading?->recorded_at?->diffForHumans(),
             // Status ini digunakan oleh monitor.js.
             'status_bpm' => $statusBpm,

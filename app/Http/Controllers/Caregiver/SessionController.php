@@ -7,6 +7,8 @@ use App\Models\CareSession;
 use App\Models\SessionCheckin;
 use App\Models\AppNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class SessionController extends Controller
 {
@@ -115,11 +117,25 @@ class SessionController extends Controller
             ->findOrFail($id);
 
         $request->validate([
-            'foto' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096',
+            'foto_base64' => 'required_without:foto|nullable|string',
+            'foto' => 'required_without:foto_base64|nullable|image|mimes:jpg,jpeg,png,webp|max:5120',
             'catatan' => 'nullable|string|max:300',
         ]);
 
-        $path = $request->file('foto')->store('checkins', 'public');
+        if ($request->filled('foto_base64')) {
+            if (!preg_match('/^data:image\/(jpeg|jpg|png|webp);base64,(.+)$/i', $request->foto_base64, $matches)) {
+                return back()->with('error', 'Format foto kamera tidak valid. Silakan ambil ulang foto.');
+            }
+            $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+            $binary = base64_decode($matches[2], true);
+            if ($binary === false || strlen($binary) > 5 * 1024 * 1024) {
+                return back()->with('error', 'Ukuran foto terlalu besar atau rusak. Silakan ambil ulang.');
+            }
+            $path = 'checkins/' . Str::uuid() . '.' . $ext;
+            Storage::disk('public')->put($path, $binary);
+        } else {
+            $path = $request->file('foto')->store('checkins', 'public');
+        }
 
         SessionCheckin::create([
             'session_id' => $session->id,
@@ -132,11 +148,34 @@ class SessionController extends Controller
         AppNotification::kirim(
             $session->parent_id,
             '📸 Foto Kondisi Anak Terbaru',
-            auth()->user()->name . ' baru saja mengirimkan foto kondisi ' . $session->child->nama . ($request->catatan ? ': "' . $request->catatan . '"' : '.'),
+            auth()->user()->name . ' baru saja mengirimkan foto kamera langsung kondisi ' . $session->child->nama . ($request->catatan ? ': "' . $request->catatan . '"' : '.'),
             'layanan',
             $session->id
         );
 
-        return back()->with('success', 'Foto verifikasi kondisi anak berhasil dikirim ke orang tua!');
+        return back()->with('success', 'Foto kamera kondisi anak berhasil dikirim ke orang tua!');
+    }
+
+    public function updateLocation(Request $request, $id)
+    {
+        $session = CareSession::where('caregiver_id', auth()->id())
+            ->where('status', 'berjalan')
+            ->findOrFail($id);
+
+        $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        $session->update([
+            'caregiver_lat' => $request->latitude,
+            'caregiver_lng' => $request->longitude,
+            'caregiver_location_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'updated_at' => $session->caregiver_location_at->format('H:i:s') . ' WIB',
+        ]);
     }
 }

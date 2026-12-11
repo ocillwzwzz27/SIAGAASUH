@@ -32,4 +32,22 @@ class NotificationController extends Controller
 
         return back()->with('success', 'Semua notifikasi admin ditandai sudah dibaca.');
     }
+
+    public function destroy($id)
+    {
+        $notif = AppNotification::where('id', $id)
+            ->where('user_id', auth()->id())
+            ->firstOrFail();
+
+        $notif->delete();
+
+        return back()->with('success', 'Notifikasi berhasil dihapus.');
+    }
+
+    public function destroyAll()
+    {
+        AppNotification::where('user_id', auth()->id())->delete();
+
+        return back()->with('success', 'Semua notifikasi berhasil dihapus.');
+    }
 }

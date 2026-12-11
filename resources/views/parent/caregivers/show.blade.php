@@ -104,6 +104,46 @@
                 </div>
             </div>
 
+            {{-- Lisensi & Sertifikasi Mengasuh --}}
+            @php
+                $sertifikatPath = $profile->dokumen_surat_pengalaman;
+                $isCertImage = $sertifikatPath && preg_match('/\.(jpg|jpeg|png|webp)$/i', $sertifikatPath);
+            @endphp
+            <div class="space-y-2.5 pt-2 border-t border-gray-100">
+                <div class="flex items-center justify-between gap-2">
+                    <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fas fa-award text-amber-500"></i> Lisensi &amp; Sertifikasi Mengasuh
+                    </h4>
+                    @if($sertifikatPath)
+                        <span class="bg-emerald-50 text-emerald-700 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                            Tersertifikasi
+                        </span>
+                    @endif
+                </div>
+
+                @if($sertifikatPath)
+                    @if($isCertImage)
+                        <a href="{{ asset('storage/' . $sertifikatPath) }}" target="_blank" class="block group">
+                            <div class="relative rounded-2xl overflow-hidden border border-purple-100 bg-gray-50">
+                                <img src="{{ asset('storage/' . $sertifikatPath) }}"
+                                     alt="Sertifikat {{ $profile->user->name }}"
+                                     class="w-full h-44 object-cover group-hover:opacity-95 transition">
+                                <span class="absolute bottom-2 right-2 bg-black/65 text-white text-[10px] font-semibold px-2.5 py-1 rounded-lg">
+                                    <i class="fas fa-expand-alt mr-1"></i> Lihat Sertifikat
+                                </span>
+                            </div>
+                        </a>
+                    @else
+                        <a href="{{ asset('storage/' . $sertifikatPath) }}" target="_blank"
+                           class="w-full py-2.5 px-3 rounded-xl bg-purple-50 hover:bg-purple-100 text-siaga text-xs font-bold flex items-center justify-center gap-2 transition">
+                            <i class="fas fa-file-pdf"></i> Lihat Dokumen Sertifikat / Lisensi
+                        </a>
+                    @endif
+                @else
+                    <p class="text-xs text-gray-400 italic">Mitra belum mengunggah dokumen sertifikat tambahan.</p>
+                @endif
+            </div>
+
             {{-- Ulasan Orang Tua --}}
             @if(isset($reviews) && $reviews->isNotEmpty())
                 <div class="space-y-2.5 pt-2 border-t border-gray-100">

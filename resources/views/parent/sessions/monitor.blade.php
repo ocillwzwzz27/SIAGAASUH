@@ -17,9 +17,12 @@
     $cg = $session->caregiver;
     $cgProfile = $cg->caregiverProfile;
 
-    $hasCoords = $reading && $reading->latitude !== null && $reading->longitude !== null;
-    $lat = $hasCoords ? $reading->latitude : null;
-    $lng = $hasCoords ? $reading->longitude : null;
+    $lat = $session->caregiver_lat ?? $reading?->latitude;
+    $lng = $session->caregiver_lng ?? $reading?->longitude;
+    $hasCoords = $lat !== null && $lng !== null;
+    $locDisplayName = $session->caregiver_lat !== null
+        ? ('Lokasi Live Pengasuh' . ($session->caregiver_location_at ? ' (' . $session->caregiver_location_at->diffForHumans() . ')' : ''))
+        : ($reading?->location_name ?? ($hasCoords ? 'Titik lokasi aktif' : 'Menunggu sinyal GPS...'));
     $mapEmbedUrl = $hasCoords
         ? sprintf(
             'https://www.openstreetmap.org/export/embed.html?bbox=%f,%f,%f,%f&layer=mapnik&marker=%f,%f',
@@ -136,9 +139,9 @@
                     <i class="fas fa-map-marker-alt"></i>
                 </span>
                 <div>
-                    <h4 class="text-xs font-bold text-gray-900">Live Lokasi Anak (GPS IoT)</h4>
+                    <h4 class="text-xs font-bold text-gray-900">Live Lokasi Anak (GPS Pengasuh)</h4>
                     <p class="text-[11px] text-gray-500" id="locationNameText">
-                        {{ $reading?->location_name ?? ($hasCoords ? 'Titik lokasi perangkat aktif' : 'Menunggu sinyal GPS perangkat...') }}
+                        {{ $locDisplayName }}
                     </p>
                 </div>
             </div>
