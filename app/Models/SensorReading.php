@@ -38,16 +38,17 @@ class SensorReading extends Model
         return $this->belongsTo(Device::class);
     }
 
-    // Ambang batas: BPM < 60 atau > 140, SpO2 < 95
+    // Ambang batas: BPM 1-59 atau > 140 (BPM 0 = no_signal), SpO2 1-94
     public function isCritical(): bool
     {
-        $bpmCritical = $this->bpm < 60 || $this->bpm > 140;
-        $spo2Critical = $this->spo2 !== null && $this->spo2 < 95;
+        $bpmCritical = ($this->bpm > 0 && $this->bpm < 60) || $this->bpm > 140;
+        $spo2Critical = $this->spo2 !== null && $this->spo2 > 0 && $this->spo2 < 95;
         return $bpmCritical || $spo2Critical || $this->reed_status;
     }
 
     public function getStatusBpmAttribute(): string
     {
+        if ($this->bpm <= 0) return 'no_signal';
         if ($this->bpm < 60) return 'rendah';
         if ($this->bpm > 140) return 'tinggi';
         return 'normal';

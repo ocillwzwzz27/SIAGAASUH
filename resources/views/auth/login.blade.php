@@ -14,7 +14,7 @@
     <div class="auth-card-header">
         <img 
             class="auth-logo"
-            src="{{ asset('images/logo-card.png') }}"
+            src="{{ \App\Models\Setting::logoUrl('logo_card', 'images/logo-card.png') }}"
             alt="Logo SiagaAsuh">
         <div class="auth-heading">
             <h2 class="auth-heading__title">Selamat Datang</h2>
@@ -24,6 +24,11 @@
 
     {{-- Body --}}
     <div class="auth-card-body">
+        @if(session('success'))
+            <div class="mb-3 bg-green-50 border border-green-200 text-green-800 px-3 py-2.5 rounded-xl text-xs flex items-center gap-2">
+                <i class="fas fa-check-circle text-green-500"></i> {{ session('success') }}
+            </div>
+        @endif
         @if(session('error'))
             <div class="auth-alert">
                 <i class="fas fa-exclamation-circle"></i> {{ session('error') }}
@@ -53,7 +58,7 @@
                 </div>
             </div>
 
-            <div class="login-forgot"><a href="#">Lupa Kata Sandi?</a></div>
+            <div class="login-forgot"><a href="{{ route('password.request') }}">Lupa Kata Sandi?</a></div>
 
             <div hidden>
                 <input type="checkbox" name="remember" id="rem" class="auth-remember-box">

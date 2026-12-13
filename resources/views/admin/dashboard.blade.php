@@ -273,7 +273,7 @@
                 <h4 class="info-card__title">Transaksi &amp; Database</h4>
             </div>
             <p class="info-card__text">
-                {{ $stats['sesi_lunas'] }} transaksi lunas (<strong>Rp {{ number_format((float) $stats['total_pemasukan'], 0, ',', '.') }}</strong>) &middot; 8 tabel aktif.
+                {{ $stats['sesi_lunas'] }} transaksi lunas (<strong>Rp {{ number_format((float) $stats['total_pemasukan'], 0, ',', '.') }}</strong>) &middot; 10 tabel aktif.
             </p>
         </div>
     </div>

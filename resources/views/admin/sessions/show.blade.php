@@ -173,10 +173,10 @@
                 </thead>
                 <tbody class="divide-y divide-gray-100 text-xs font-mono">
                     @forelse($session->sensorReadings as $r)
-                        @php $isAlert = ($r->bpm < 60 || $r->bpm > 140 || $r->reed_status); @endphp
+                        @php $isAlert = (($r->bpm > 0 && $r->bpm < 60) || $r->bpm > 140 || $r->reed_status); @endphp
                         <tr class="{{ $isAlert ? 'bg-red-50 text-red-700 font-bold' : '' }}">
                             <td class="py-2.5 px-3 font-sans">{{ $r->recorded_at->format('H:i:s - d M Y') }}</td>
-                            <td class="py-2.5 px-3">{{ $r->bpm }} bpm</td>
+                            <td class="py-2.5 px-3">{{ $r->bpm > 0 ? $r->bpm . ' bpm' : 'No Signal (0)' }}</td>
                             <td class="py-2.5 px-3">
                                 @if($r->reed_status)
                                     <span class="text-red-600 font-bold font-sans">🚨 Pintu Terbuka / Terlewati</span>

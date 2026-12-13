@@ -142,11 +142,16 @@
                     </div>
 
                     <div class="p-3 rounded-xl bg-gray-50 border border-dashed border-gray-200 flex items-center gap-3 text-xs text-gray-600">
-                        <div class="w-12 h-12 rounded-xl bg-white border border-purple-100 flex items-center justify-center text-siaga text-2xl flex-shrink-0">
-                            <i class="fas fa-qrcode"></i>
+                        @php $qrisPath = \App\Models\Setting::getValue('qris_image'); @endphp
+                        <div class="w-14 h-14 rounded-xl bg-white border border-purple-100 flex items-center justify-center text-siaga text-2xl flex-shrink-0 overflow-hidden">
+                            @if($qrisPath)
+                                <img src="{{ asset('storage/' . $qrisPath) }}" alt="QRIS PT" class="w-full h-full object-cover">
+                            @else
+                                <i class="fas fa-qrcode"></i>
+                            @endif
                         </div>
                         <div class="min-w-0">
-                            <p class="font-bold text-gray-800">Rekening Resmi PT SiagaAsuh</p>
+                            <p class="font-bold text-gray-800">{{ \App\Models\Setting::getValue('bank_info', 'Rekening Resmi PT SiagaAsuh') }}</p>
                             <p class="text-[11px] text-gray-500 mt-0.5">Scan QRIS atau transfer sesuai nominal, lalu tekan tombol konfirmasi di bawah.</p>
                         </div>
                     </div>
@@ -251,10 +256,10 @@
                     </thead>
                     <tbody>
                         @foreach($session->sensorReadings->take(10) as $r)
-                            @php $isRowAlert = ($r->bpm < 60 || $r->bpm > 140 || $r->reed_status); @endphp
+                            @php $isRowAlert = (($r->bpm > 0 && $r->bpm < 60) || $r->bpm > 140 || $r->reed_status); @endphp
                             <tr class="{{ $isRowAlert ? 'is-critical' : '' }}">
                                 <td>{{ $r->recorded_at->format('H:i:s') }}</td>
-                                <td class="{{ ($r->bpm < 60 || $r->bpm > 140) ? 'is-bad' : 'is-ok' }}">{{ $r->bpm }}</td>
+                                <td class="{{ ($r->bpm > 0 && ($r->bpm < 60 || $r->bpm > 140)) ? 'is-bad' : ($r->bpm <= 0 ? 'text-gray-400' : 'is-ok') }}">{{ $r->bpm > 0 ? $r->bpm : 'No Signal' }}</td>
                                 <td>
                                     @if($r->reed_status)
                                         <span class="reed-state is-bad">🚨 Terbuka</span>

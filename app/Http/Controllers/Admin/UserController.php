@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CaregiverProfile;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -58,6 +59,8 @@ class UserController extends Controller
             ]);
         }
 
+        ActivityLog::record('Tambah Pengguna', "Menambahkan pengguna {$user->name} ({$user->role})", User::class, $user->id);
+
         return redirect()->route('admin.users.index')->with('success', 'Pengguna baru berhasil ditambahkan.');
     }
 
@@ -79,6 +82,10 @@ class UserController extends Controller
             'password' => 'nullable|string|min:6|confirmed',
         ]);
 
+        if ($user->id === auth()->id() && $request->role !== 'admin') {
+            return back()->withInput()->with('error', 'Anda tidak dapat mengubah peran akun Admin Anda sendiri.');
+        }
+
         $data = $request->only(['name', 'email', 'phone', 'role']);
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);
@@ -93,6 +100,8 @@ class UserController extends Controller
             ]);
         }
 
+        ActivityLog::record('Edit Pengguna', "Memperbarui data pengguna {$user->name} ({$user->role})", User::class, $user->id);
+
         return redirect()->route('admin.users.index')->with('success', 'Data pengguna berhasil diperbarui.');
     }
 
@@ -102,7 +111,9 @@ class UserController extends Controller
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Tidak bisa menghapus akun sendiri!');
         }
+        $name = $user->name;
         $user->delete();
+        ActivityLog::record('Hapus Pengguna', "Menghapus akun pengguna {$name}", User::class, (int) $id);
         return back()->with('success', 'Pengguna berhasil dihapus.');
     }
 }

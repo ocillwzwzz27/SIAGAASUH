@@ -52,10 +52,10 @@ class DashboardController extends Controller
             ];
         });
 
-        // Peringatan IoT Kritis Terbaru (BPM < 60 / > 140 atau Sensor Pintu terbuka)
+        // Peringatan IoT Kritis Terbaru (BPM 1-59 / > 140 atau Sensor Pintu terbuka; BPM 0 = no_signal)
         $alert_kritis = SensorReading::with(['session.child', 'session.caregiver'])
             ->where(function ($q) {
-                $q->where('bpm', '<', 60)
+                $q->whereBetween('bpm', [1, 59])
                     ->orWhere('bpm', '>', 140)
                     ->orWhere('reed_status', true);
             })

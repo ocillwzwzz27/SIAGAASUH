@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CaregiverProfile;
 use App\Models\AppNotification;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 
 class CaregiverVerificationController extends Controller
@@ -73,6 +74,13 @@ class CaregiverVerificationController extends Controller
             : 'Maaf, pendaftaran Anda ditolak. Alasan: ' . $request->alasan_penolakan . '. Silakan perbaiki berkas melalui menu Profil & Dokumen.';
 
         AppNotification::kirim($profile->user_id, $judul, $pesan, 'sistem');
+
+        ActivityLog::record(
+            $request->action === 'terverifikasi' ? 'Verifikasi Mitra' : 'Tolak Mitra',
+            ($request->action === 'terverifikasi' ? 'Menyetujui mitra ' : 'Menolak mitra ') . $profile->user->name,
+            CaregiverProfile::class,
+            $profile->id
+        );
 
         $msg = $request->action === 'terverifikasi' ? 'Mitra pengasuh berhasil diverifikasi & tarif PT ditetapkan!' : 'Pendaftaran pengasuh telah ditolak.';
         return redirect()->route('admin.caregiver.index')->with('success', $msg);

@@ -1,7 +1,7 @@
 <div class="auth-panel-left">
     <div class="auth-hero">
         <div class="auth-hero__logo-wrap">
-            <img class="auth-hero__logo" src="{{ asset('images/logo-full.png') }}" alt="SiagaAsuh Logo">
+            <img class="auth-hero__logo" src="{{ \App\Models\Setting::logoUrl('logo_full', 'images/logo-full.png') }}" alt="SiagaAsuh Logo">
         </div>
         <h2 class="auth-hero__title">Platform Pengasuhan<br>Anak Terpercaya</h2>
         <p class="auth-hero__text">

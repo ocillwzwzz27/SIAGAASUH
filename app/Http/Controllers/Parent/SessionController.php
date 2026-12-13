@@ -117,6 +117,10 @@ class SessionController extends Controller
             ->where('status', 'menunggu')
             ->findOrFail($id);
 
+        if ($session->status_pembayaran === 'lunas') {
+            return back()->with('error', 'Sesi yang sudah lunas tidak dapat dibatalkan sepihak. Silakan hubungi Admin PT atau Mitra Pengasuh.');
+        }
+
         $session->update(['status' => 'dibatalkan']);
 
         AppNotification::kirim(

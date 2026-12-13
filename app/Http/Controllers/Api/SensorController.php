@@ -57,6 +57,11 @@ class SensorController extends Controller
             ], 404);
         }
 
+        // Ambil pembacaan terakhir sebelum menyimpan yang baru untuk deteksi transisi pintu.
+        $previousDoorReading = SensorReading::where('session_id', $session->id)
+            ->latest('id')
+            ->first();
+
         // Semua data tetap disimpan, termasuk saat BPM = 0.
         $reading = SensorReading::create([
             'session_id' => $session->id,

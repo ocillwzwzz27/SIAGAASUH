@@ -118,6 +118,32 @@ class AuthController extends Controller
         return $this->redirectByRole($user);
     }
 
+    public function showForgotPassword()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $request->validate([
+            'email' => ['required', 'email'],
+            'phone' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+        ]);
+
+        $user = User::where('email', $request->email)
+            ->where('phone', $request->phone)
+            ->first();
+
+        if (!$user) {
+            return back()->withInput()->with('error', 'Email dan nomor WhatsApp/HP tidak cocok dengan data akun.');
+        }
+
+        $user->update(['password' => Hash::make($request->password)]);
+
+        return redirect()->route('login')->with('success', 'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru.');
+    }
+
     public function logout(Request $request)
     {
         Auth::logout();

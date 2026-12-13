@@ -3,10 +3,10 @@
     <div class="p-5 border-b border-white/20">
         <div class="sidebar-brand">
             <div class="sidebar-logo">
-                <img src="{{ asset('images/logo-icon.png') }}" alt="SiagaAsuh">
+                <img src="{{ \App\Models\Setting::logoUrl('logo_icon', 'images/logo-icon.png') }}" alt="SiagaAsuh">
             </div>
             <div>
-                <h1 class="sidebar-title">Siaga<span class="sidebar-title__accent">Asuh</span></h1>
+                <h1 class="sidebar-title">{{ \App\Models\Setting::getValue('app_name', 'SiagaAsuh') }}</h1>
                 <p class="sidebar-role">{{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }}</p>
             </div>
         </div>

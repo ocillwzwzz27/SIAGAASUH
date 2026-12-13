@@ -2,7 +2,7 @@
 /**
  * Live monitor sensor wearable - halaman orang tua.
  */
-const POLL_INTERVAL_MS = 800;
+const POLL_INTERVAL_MS = 2500;
 const HISTORY_INTERVAL_MS = 30000;
 
 const root = document.getElementById('monitor');

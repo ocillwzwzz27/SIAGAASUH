@@ -1,19 +1,23 @@
 @extends('layouts.app')
 
 @section('sidebar-nav')
-    {{-- Dashboard --}}
+    {{-- UTAMA --}}
+    <div class="sidebar-section-label">UTAMA</div>
     <a href="{{ route('admin.dashboard') }}"
        class="sidebar-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
-        <i class="fas fa-chart-pie w-5"></i>
+        <i class="fas fa-house w-5"></i>
         <span>Dashboard</span>
     </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">OPERASIONAL &amp; MITRA</div>
 
     {{-- Verifikasi Pengasuh --}}
     <a href="{{ route('admin.caregiver.index') }}"
        class="sidebar-link {{ request()->routeIs('admin.caregiver.*') ? 'active' : '' }}">
         <i class="fas fa-user-check w-5"></i>
         <div class="flex-1 flex items-center justify-between">
-            <span>Verifikasi Pengasuh</span>
+            <span>Verifikasi Mitra</span>
             @php $pendingCount = \App\Models\CaregiverProfile::where('status_verifikasi','menunggu')->count(); @endphp
             @if($pendingCount > 0)
                 <span class="sidebar-count">{{ $pendingCount }}</span>
@@ -28,12 +32,8 @@
         <span>Monitor Sesi &amp; IoT</span>
     </a>
 
-    {{-- Kelola Pengguna --}}
-    <a href="{{ route('admin.users.index') }}"
-       class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
-        <i class="fas fa-users w-5"></i>
-        <span>Kelola Pengguna</span>
-    </a>
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">INTERAKSI</div>
 
     {{-- Notifikasi Admin --}}
     <a href="{{ route('admin.notifications.index') }}"
@@ -49,5 +49,26 @@
     </a>
 
     <div class="sidebar-divider"></div>
-    <div class="sidebar-section-label">ADMIN PANEL</div>
+    <div class="sidebar-section-label">SISTEM</div>
+
+    {{-- Pengaturan Situs & Logo --}}
+    <a href="{{ route('admin.settings.edit') }}"
+       class="sidebar-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
+        <i class="fas fa-cog w-5"></i>
+        <span>Pengaturan Situs</span>
+    </a>
+
+    {{-- Kelola Pengguna --}}
+    <a href="{{ route('admin.users.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
+        <i class="fas fa-users w-5"></i>
+        <span>Pengguna</span>
+    </a>
+
+    {{-- Log Aktivitas --}}
+    <a href="{{ route('admin.activity.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.activity.*') ? 'active' : '' }}">
+        <i class="fas fa-history w-5"></i>
+        <span>Log Aktivitas</span>
+    </a>
 @endsection

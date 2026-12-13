@@ -12,6 +12,8 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
+    Route::get('/forgot-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/forgot-password', [AuthController::class, 'resetPassword'])->name('password.reset.direct');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
@@ -55,6 +57,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/sessions', [Admin\SessionMonitorController::class, 'index'])->name('sessions.index');
     Route::get('/sessions/{id}', [Admin\SessionMonitorController::class, 'show'])->name('sessions.show');
     Route::get('/export/sessions', [Admin\DashboardController::class, 'exportSessions'])->name('export.sessions');
+
+    // System: Settings & Activity Log
+    Route::get('/settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
+    Route::put('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
+    Route::get('/activity', [Admin\ActivityLogController::class, 'index'])->name('activity.index');
 });
 
 // ===================== ORANG TUA ROUTES =====================

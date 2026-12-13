@@ -82,9 +82,10 @@
                         </td>
                         <td class="py-4 px-4">
                             @if($s->latestReading)
+                                @php $lrBpm = (int) $s->latestReading->bpm; @endphp
                                 <div class="flex flex-wrap items-center gap-2">
-                                    <span class="text-xs font-bold {{ $s->latestReading->bpm > 140 || $s->latestReading->bpm < 60 ? 'text-red-600' : 'text-gray-800' }}">
-                                        ❤️ {{ $s->latestReading->bpm }} BPM
+                                    <span class="text-xs font-bold {{ ($lrBpm > 0 && $lrBpm < 60) || $lrBpm > 140 ? 'text-red-600' : ($lrBpm <= 0 ? 'text-gray-400' : 'text-gray-800') }}">
+                                        ❤️ {{ $lrBpm > 0 ? $lrBpm . ' BPM' : 'No Signal' }}
                                     </span>
                                     <span class="text-[11px] font-semibold {{ $s->latestReading->reed_status ? 'text-red-600' : 'text-green-600' }}">
                                         {{ $s->latestReading->reed_status ? '🚨 Pintu Terbuka' : '🚪 Aman' }}
