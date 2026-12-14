@@ -1,8 +1,9 @@
-/* Entry CSS untuk halaman login & register (tanpa Tailwind). */
+/* Entry CSS untuk halaman login, register, & lupa kata sandi (tanpa Tailwind). */
 @import './base/tokens.css';
 
 @import './auth/base.css';
 @import './auth/layout.css';
 @import './auth/form.css';
+@import './auth/wave-card.css';
 @import './auth/login.css';
 @import './auth/register.css';

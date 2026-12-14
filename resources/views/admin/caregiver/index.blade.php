@@ -12,19 +12,16 @@
             <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari nama, email, atau NIK..." class="input text-sm">
         </div>
         <div>
-            <select name="status" class="input text-sm py-2.5">
+            <select name="status" class="input text-sm py-2.5" data-auto-submit>
                 <option value="">Semua Status</option>
                 <option value="menunggu" @selected(request('status') === 'menunggu')>Menunggu</option>
                 <option value="terverifikasi" @selected(request('status') === 'terverifikasi')>Terverifikasi</option>
                 <option value="ditolak" @selected(request('status') === 'ditolak')>Ditolak</option>
             </select>
         </div>
-        <button type="submit" class="btn-primary text-xs py-2.5 px-4 flex items-center gap-1.5">
-            <i class="fas fa-search"></i> Filter
-        </button>
-        @if(request()->hasAny(['status', 'q']))
-            <a href="{{ route('admin.caregiver.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
-        @endif
+        <a href="{{ route('admin.caregiver.index') }}" class="btn-outline btn-outline--sm py-2.5 px-4 flex items-center gap-2">
+            <i class="fas fa-rotate-left"></i> Reset
+        </a>
     </form>
 
     <div class="overflow-x-auto">

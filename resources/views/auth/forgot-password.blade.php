@@ -1,19 +1,28 @@
 @extends('layouts.auth')
 @section('title', 'Lupa Kata Sandi')
 
+@push('scripts')
+    @vite('resources/js/pages/auth/forgot-password.js')
+@endpush
+
 @section('content')
-<div class="auth-card auth-card--register">
+<div class="auth-card auth-wave auth-wave--spacious auth-forgot">
+    {{-- Background desain (sama dengan halaman login & register) --}}
+    <img class="auth-wave__bg" src="{{ asset('images/auth/login-page.svg') }}?v=2" alt="" aria-hidden="true">
+
+    {{-- Header persis halaman login --}}
     <div class="auth-card-header">
-        <div class="auth-logo">
-            <img src="{{ \App\Models\Setting::logoUrl('logo_card', 'images/logo-card.png') }}" alt="Logo SiagaAsuh">
-        </div>
-        <div class="auth-brand">Siaga<span class="auth-brand__accent">Asuh</span></div>
+        <img
+            class="auth-logo"
+            src="{{ \App\Models\Setting::logoUrl('logo_card', 'images/logo-card.png?v=2') }}"
+            alt="Logo SiagaAsuh">
         <div class="auth-heading">
             <h2 class="auth-heading__title">Reset Kata Sandi</h2>
-            <p class="auth-heading__subtitle">Verifikasi Email &amp; Nomor WhatsApp terdaftar</p>
+            <p class="auth-heading__subtitle">Verifikasi Email &amp; No. WhatsApp</p>
         </div>
     </div>
 
+    {{-- Body --}}
     <div class="auth-card-body">
         @if(session('error'))
             <div class="auth-alert">
@@ -26,35 +35,50 @@
             </div>
         @endif
 
-        <form action="{{ route('password.reset.direct') }}" method="POST" class="auth-form auth-form--compact">
+        <form action="{{ route('password.reset.direct') }}" method="POST" class="auth-form">
             @csrf
 
-            <div>
-                <label class="label-sm">Email Terdaftar</label>
-                <input type="email" name="email" value="{{ old('email') }}" required placeholder="nama@email.com">
+            <div class="auth-wave-field">
+                <div class="input-wrap">
+                    <span class="input-icon"><i class="fas fa-envelope"></i></span>
+                    <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="Email terdaftar">
+                </div>
             </div>
 
-            <div>
-                <label class="label-sm">Nomor WhatsApp / HP Terdaftar</label>
-                <input type="text" name="phone" value="{{ old('phone') }}" required placeholder="08123456789">
+            <div class="auth-wave-field">
+                <div class="input-wrap">
+                    <span class="input-icon"><i class="fab fa-whatsapp"></i></span>
+                    <input type="tel" name="phone" value="{{ old('phone') }}" required placeholder="No. WhatsApp / HP terdaftar">
+                </div>
             </div>
 
-            <div>
-                <label class="label-sm">Kata Sandi Baru (Min. 6 Karakter)</label>
-                <input type="password" name="password" required minlength="6" placeholder="••••••••">
+            <div class="auth-wave-field auth-wave-field--password">
+                <div class="input-wrap">
+                    <span class="input-icon"><i class="fas fa-key"></i></span>
+                    <input type="password" id="forgotPwd" name="password" required minlength="8" placeholder="Kata sandi baru (min. 8 karakter)">
+                    <button type="button" class="input-toggle" data-toggle-target="forgotPwd" aria-label="Tampilkan kata sandi baru">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
             </div>
 
-            <div>
-                <label class="label-sm">Konfirmasi Kata Sandi Baru</label>
-                <input type="password" name="password_confirmation" required minlength="6" placeholder="••••••••">
+            <div class="auth-wave-field auth-wave-field--password">
+                <div class="input-wrap">
+                    <span class="input-icon"><i class="fas fa-lock"></i></span>
+                    <input type="password" id="forgotPwdConfirm" name="password_confirmation" required minlength="8" placeholder="Konfirmasi kata sandi baru">
+                    <button type="button" class="input-toggle" data-toggle-target="forgotPwdConfirm" aria-label="Tampilkan konfirmasi kata sandi baru">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
             </div>
 
-            <button type="submit" class="btn-submit">Simpan Kata Sandi Baru</button>
+            <button type="submit" class="btn-purple auth-wave-submit">Simpan Kata Sandi Baru</button>
         </form>
 
-        <div class="auth-footer">
-            Ingat kata sandi Anda? <a href="{{ route('login') }}">Kembali Masuk</a>
-        </div>
+        <p class="auth-footer">
+            Ingat kata sandi Anda?
+            <a href="{{ route('login') }}">Kembali Masuk</a>
+        </p>
     </div>
 </div>
 @endsection

@@ -6,15 +6,15 @@
 @endpush
 
 @section('content')
-<div class="auth-card auth-login">
+<div class="auth-card auth-wave auth-wave--spacious auth-login">
     {{-- Background desain (satu SVG utuh) --}}
-    <img class="auth-login__bg" src="{{ asset('images/auth/login-page.svg') }}" alt="" aria-hidden="true">
+    <img class="auth-wave__bg" src="{{ asset('images/auth/login-page.svg') }}?v=2" alt="" aria-hidden="true">
 
     {{-- Header --}}
     <div class="auth-card-header">
-        <img 
+        <img
             class="auth-logo"
-            src="{{ \App\Models\Setting::logoUrl('logo_card', 'images/logo-card.png') }}"
+            src="{{ \App\Models\Setting::logoUrl('logo_card', 'images/logo-card.png?v=2') }}"
             alt="Logo SiagaAsuh">
         <div class="auth-heading">
             <h2 class="auth-heading__title">Selamat Datang</h2>
@@ -25,8 +25,8 @@
     {{-- Body --}}
     <div class="auth-card-body">
         @if(session('success'))
-            <div class="mb-3 bg-green-50 border border-green-200 text-green-800 px-3 py-2.5 rounded-xl text-xs flex items-center gap-2">
-                <i class="fas fa-check-circle text-green-500"></i> {{ session('success') }}
+            <div class="auth-alert auth-alert--success">
+                <i class="fas fa-check-circle"></i> {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
@@ -42,13 +42,13 @@
 
         <form action="{{ route('login.post') }}" method="POST" class="auth-form">
             @csrf
-            <div class="login-field">
+            <div class="auth-wave-field">
                 <div class="input-wrap">
                     <span class="input-icon"><i class="fas fa-user"></i></span>
                     <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="Email atau No. Handphone">
                 </div>
             </div>
-            <div class="login-field login-field--password">
+            <div class="auth-wave-field auth-wave-field--password">
                 <div class="input-wrap">
                     <span class="input-icon"><i class="fas fa-key"></i></span>
                     <input type="password" id="pwd" name="password" required placeholder="Kata sandi">
@@ -65,7 +65,7 @@
                 <label for="rem" class="auth-remember-label">Ingat saya di perangkat ini</label>
             </div>
 
-            <button type="submit" class="btn-purple login-submit">Masuk</button>
+            <button type="submit" class="btn-purple auth-wave-submit">Masuk</button>
         </form>
 
         <div class="divider">

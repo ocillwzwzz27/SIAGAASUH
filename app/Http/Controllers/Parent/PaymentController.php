@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CareSession;
 use Illuminate\Http\Request;
 
@@ -41,6 +42,13 @@ class PaymentController extends Controller
         }
 
         $session->markAsPaid($request->metode_pembayaran);
+
+        ActivityLog::record(
+            'Pembayaran Sesi',
+            "Melunasi pembayaran sesi #{$session->id} ({$session->order_id}) via {$request->metode_pembayaran}",
+            CareSession::class,
+            $session->id
+        );
 
         return back()->with('success', 'Pembayaran berhasil dikonfirmasi LUNAS! Notifikasi telah dikirim ke pengasuh dan admin.');
     }

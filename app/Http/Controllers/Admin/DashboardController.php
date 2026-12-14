@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CareSession;
 use App\Models\CaregiverProfile;
 use App\Models\SensorReading;
@@ -79,6 +80,11 @@ class DashboardController extends Controller
             ->get();
 
         $filename = 'siagasuh-laporan-sesi-' . now()->format('Y-m-d') . '.csv';
+
+        ActivityLog::record(
+            'Export Laporan',
+            'Mengunduh laporan CSV sesi pengasuhan (' . $sessions->count() . ' data)'
+        );
 
         return response()->streamDownload(function () use ($sessions) {
             $out = fopen('php://output', 'w');

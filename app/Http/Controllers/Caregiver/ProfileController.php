@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Caregiver;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CaregiverProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -86,12 +87,20 @@ class ProfileController extends Controller
                 $pesan = 'Profil & berkas berhasil diperbarui! Menunggu verifikasi admin PT.';
             }
             $profile->update($data);
+            $savedProfile = $profile;
         } else {
             $data['user_id'] = auth()->id();
             $data['status_verifikasi'] = 'menunggu';
-            CaregiverProfile::create($data);
+            $savedProfile = CaregiverProfile::create($data);
             $pesan = 'Profil & berkas berhasil disimpan! Menunggu verifikasi admin PT.';
         }
+
+        ActivityLog::record(
+            'Update Profil Mitra',
+            "{$user->name} memperbarui profil & berkas verifikasi mitra pengasuh",
+            CaregiverProfile::class,
+            $savedProfile->id
+        );
 
         return back()->with('success', $pesan);
     }

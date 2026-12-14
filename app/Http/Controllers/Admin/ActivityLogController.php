@@ -17,7 +17,8 @@ class ActivityLogController extends Controller
             $query->where(function ($q) use ($keyword) {
                 $q->where('action', 'like', "%{$keyword}%")
                     ->orWhere('description', 'like', "%{$keyword}%")
-                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$keyword}%"));
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$keyword}%")
+                        ->orWhere('role', 'like', "%{$keyword}%"));
             });
         }
 

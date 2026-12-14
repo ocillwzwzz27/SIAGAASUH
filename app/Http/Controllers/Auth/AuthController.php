@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\User;
 use App\Models\CaregiverProfile;
 use App\Models\AppNotification;
@@ -30,7 +31,15 @@ class AuthController extends Controller
 
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
-            return $this->redirectByRole(auth()->user());
+            $loggedUser = auth()->user();
+            ActivityLog::record(
+                'Login',
+                "{$loggedUser->name} ({$loggedUser->role}) masuk ke sistem",
+                User::class,
+                $loggedUser->id,
+                $loggedUser->id
+            );
+            return $this->redirectByRole($loggedUser);
         }
 
         return back()->withErrors([
@@ -115,6 +124,13 @@ class AuthController extends Controller
         }
 
         Auth::login($user);
+        ActivityLog::record(
+            'Registrasi Akun',
+            $user->name . ' mendaftar sebagai ' . ($user->role === 'pengasuh' ? 'Mitra Pengasuh' : 'Orang Tua'),
+            User::class,
+            $user->id,
+            $user->id
+        );
         return $this->redirectByRole($user);
     }
 
@@ -141,11 +157,30 @@ class AuthController extends Controller
 
         $user->update(['password' => Hash::make($request->password)]);
 
+        ActivityLog::record(
+            'Reset Kata Sandi',
+            "{$user->name} mengatur ulang kata sandi akun",
+            User::class,
+            $user->id,
+            $user->id
+        );
+
         return redirect()->route('login')->with('success', 'Kata sandi berhasil diperbarui! Silakan masuk dengan kata sandi baru.');
     }
 
     public function logout(Request $request)
     {
+        if (auth()->check()) {
+            $user = auth()->user();
+            ActivityLog::record(
+                'Logout',
+                "{$user->name} ({$user->role}) keluar dari sistem",
+                User::class,
+                $user->id,
+                $user->id
+            );
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

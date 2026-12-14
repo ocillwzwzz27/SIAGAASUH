@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\AppNotification;
 use App\Models\CareSession;
 use App\Models\Child;
@@ -84,6 +85,13 @@ class SessionController extends Controller
             $session->id
         );
 
+        ActivityLog::record(
+            'Buat Sesi Pengasuhan',
+            "Memesan layanan {$session->jenis_layanan} untuk {$child->nama} bersama pengasuh {$caregiver->name} (#{$session->id})",
+            CareSession::class,
+            $session->id
+        );
+
         return redirect()
             ->route('parent.sessions.show', $session->id)
             ->with('success', 'Permintaan sesi berhasil dikirim! Menunggu konfirmasi pengasuh.');
@@ -131,6 +139,13 @@ class SessionController extends Controller
             $session->id
         );
 
+        ActivityLog::record(
+            'Batalkan Sesi',
+            "Membatalkan permintaan sesi pengasuhan #{$session->id}",
+            CareSession::class,
+            $session->id
+        );
+
         return back()->with('success', 'Sesi berhasil dibatalkan.');
     }
 
@@ -173,6 +188,13 @@ class SessionController extends Controller
             '⭐ Penilaian Baru dari Orang Tua',
             auth()->user()->name . " memberi rating {$request->rating}/5 untuk sesi pengasuhan." . ($request->ulasan ? ' Ulasan: "' . $request->ulasan . '"' : ''),
             'layanan',
+            $session->id
+        );
+
+        ActivityLog::record(
+            'Beri Ulasan Sesi',
+            "Memberikan rating {$request->rating}/5 untuk sesi #{$session->id}",
+            CareSession::class,
             $session->id
         );
 

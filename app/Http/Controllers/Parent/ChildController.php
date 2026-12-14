@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Child;
 use App\Models\Device;
 use Illuminate\Http\Request;
@@ -38,7 +39,8 @@ class ChildController extends Controller
             $data['foto'] = $request->file('foto')->store('children', 'public');
         }
 
-        Child::create($data);
+        $child = Child::create($data);
+        ActivityLog::record('Tambah Data Anak', "Menambahkan profil anak {$child->nama}", Child::class, $child->id);
         return redirect()->route('parent.children.index')->with('success', 'Data anak berhasil ditambahkan!');
     }
 
@@ -67,13 +69,16 @@ class ChildController extends Controller
         }
 
         $child->update($data);
+        ActivityLog::record('Edit Data Anak', "Memperbarui profil anak {$child->nama}", Child::class, $child->id);
         return redirect()->route('parent.children.index')->with('success', 'Data anak berhasil diperbarui!');
     }
 
     public function destroy($id)
     {
         $child = Child::where('parent_id', auth()->id())->findOrFail($id);
+        $childName = $child->nama;
         $child->delete();
+        ActivityLog::record('Hapus Data Anak', "Menghapus profil anak {$childName}", Child::class, (int) $id);
         return back()->with('success', 'Data anak berhasil dihapus.');
     }
 
@@ -86,13 +91,20 @@ class ChildController extends Controller
             'nama_perangkat' => 'required|string|max:100',
         ]);
 
-        Device::create([
+        $device = Device::create([
             'child_id' => $child->id,
             'device_code' => $request->device_code,
             'device_token' => Str::random(60),
             'nama_perangkat' => $request->nama_perangkat,
             'aktif' => true,
         ]);
+
+        ActivityLog::record(
+            'Tambah Perangkat IoT',
+            "Menambahkan perangkat {$device->nama_perangkat} ({$device->device_code}) untuk {$child->nama}",
+            Device::class,
+            $device->id
+        );
 
         return back()->with('success', 'Perangkat berhasil ditambahkan!');
     }
@@ -101,7 +113,15 @@ class ChildController extends Controller
     {
         $child = Child::where('parent_id', auth()->id())->findOrFail($childId);
         $device = Device::where('child_id', $child->id)->findOrFail($deviceId);
+        $deviceName = $device->nama_perangkat;
         $device->delete();
+
+        ActivityLog::record(
+            'Hapus Perangkat IoT',
+            "Melepas perangkat {$deviceName} dari profil {$child->nama}",
+            Device::class,
+            (int) $deviceId
+        );
 
         return back()->with('success', 'Perangkat IoT berhasil dilepas dari profil anak.');
     }

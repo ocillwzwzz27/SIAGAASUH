@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Caregiver;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\CareSession;
 use App\Models\SessionCheckin;
 use App\Models\AppNotification;
@@ -64,6 +65,13 @@ class SessionController extends Controller
                 $session->id
             );
 
+            ActivityLog::record(
+                'Terima Sesi',
+                auth()->user()->name . " menerima sesi pengasuhan #{$session->id} untuk {$session->child->nama}",
+                CareSession::class,
+                $session->id
+            );
+
             return back()->with('success', 'Sesi pengasuhan diterima dan resmi berjalan.');
         }
 
@@ -74,6 +82,13 @@ class SessionController extends Controller
             '❌ Permintaan Sesi Ditolak',
             auth()->user()->name . ' tidak dapat menerima permintaan pengasuhan saat ini.',
             'layanan',
+            $session->id
+        );
+
+        ActivityLog::record(
+            'Tolak Sesi',
+            auth()->user()->name . " menolak permintaan sesi pengasuhan #{$session->id}",
+            CareSession::class,
             $session->id
         );
 
@@ -102,6 +117,13 @@ class SessionController extends Controller
             '🏁 Sesi Pengasuhan Selesai',
             'Sesi pengasuhan untuk ' . $session->child->nama . ' telah selesai. Ringkasan: ' . substr($request->ringkasan, 0, 100) . '...',
             'layanan',
+            $session->id
+        );
+
+        ActivityLog::record(
+            'Akhiri Sesi',
+            auth()->user()->name . " menyelesaikan sesi pengasuhan #{$session->id} untuk {$session->child->nama}",
+            CareSession::class,
             $session->id
         );
 
@@ -137,7 +159,7 @@ class SessionController extends Controller
             $path = $request->file('foto')->store('checkins', 'public');
         }
 
-        SessionCheckin::create([
+        $checkin = SessionCheckin::create([
             'session_id' => $session->id,
             'caregiver_id' => auth()->id(),
             'foto_path' => $path,
@@ -151,6 +173,13 @@ class SessionController extends Controller
             auth()->user()->name . ' baru saja mengirimkan foto kamera langsung kondisi ' . $session->child->nama . ($request->catatan ? ': "' . $request->catatan . '"' : '.'),
             'layanan',
             $session->id
+        );
+
+        ActivityLog::record(
+            'Check-in Foto Sesi',
+            auth()->user()->name . " mengirim foto kondisi {$session->child->nama} pada sesi #{$session->id}",
+            SessionCheckin::class,
+            $checkin->id
         );
 
         return back()->with('success', 'Foto kamera kondisi anak berhasil dikirim ke orang tua!');

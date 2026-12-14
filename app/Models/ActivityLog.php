@@ -20,13 +20,18 @@ class ActivityLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    public static function record(string $action, string $description, ?string $targetType = null, ?int $targetId = null): void
-    {
+    public static function record(
+        string $action,
+        string $description,
+        ?string $targetType = null,
+        ?int $targetId = null,
+        ?int $userId = null
+    ): void {
         static::create([
-            'user_id' => auth()->id(),
-            'action' => $action,
-            'description' => $description,
-            'target_type' => $targetType,
+            'user_id' => $userId ?? auth()->id(),
+            'action' => mb_strimwidth($action, 0, 100, '...'),
+            'description' => mb_strimwidth($description, 0, 500, '...'),
+            'target_type' => $targetType ? mb_strimwidth($targetType, 0, 100, '...') : null,
             'target_id' => $targetId,
             'ip_address' => request()?->ip(),
         ]);

@@ -13,19 +13,16 @@
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari nama atau email pengguna..." class="input text-sm">
             </div>
             <div>
-                <select name="role" class="input text-sm py-2.5">
+                <select name="role" class="input text-sm py-2.5" data-auto-submit>
                     <option value="">Semua Peran</option>
                     <option value="admin" {{ request('role') === 'admin' ? 'selected' : '' }}>Admin</option>
                     <option value="orang_tua" {{ request('role') === 'orang_tua' ? 'selected' : '' }}>Orang Tua</option>
                     <option value="pengasuh" {{ request('role') === 'pengasuh' ? 'selected' : '' }}>Pengasuh</option>
                 </select>
             </div>
-            <button type="submit" class="btn-primary text-sm py-2.5 px-4 flex items-center gap-2">
-                <i class="fas fa-search"></i> Filter
-            </button>
-            @if(request()->hasAny(['search', 'role']))
-                <a href="{{ route('admin.users.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
-            @endif
+            <a href="{{ route('admin.users.index') }}" class="btn-outline btn-outline--sm py-2.5 px-4 flex items-center gap-2">
+                <i class="fas fa-rotate-left"></i> Reset
+            </a>
         </form>
 
         <a href="{{ route('admin.users.create') }}" class="btn-primary text-xs py-2.5 px-4 inline-flex items-center gap-1.5">

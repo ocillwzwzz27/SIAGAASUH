@@ -1,8 +1,10 @@
-.auth-card--register {
-    max-width: 480px;
-    margin: 20px 0;
+/* Penyesuaian khusus halaman registrasi (mewarisi .auth-wave). */
+.auth-register .label-sm {
+    font-size: 0.7rem;
+    margin-bottom: 5px;
 }
 
+/* Pilihan peran */
 .role-picker {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -11,11 +13,12 @@
 }
 
 .role-option {
-    border: 2px solid #e5e7eb;
-    border-radius: 14px;
-    padding: 12px;
+    border: 1px solid #d2d2d2;
+    border-radius: 11px;
+    padding: 12px 10px;
     cursor: pointer;
     text-align: center;
+    background: #fff;
     transition: all 0.2s;
 }
 
@@ -24,7 +27,7 @@
 }
 
 .role-option:has(input:checked) {
-    border-color: var(--siaga);
+    border: 1.5px solid #8820e7;
     background: #faf5ff;
 }
 
@@ -42,44 +45,53 @@
 .role-option__hint {
     font-size: 0.65rem;
     color: #9ca3af;
-    margin-top: 1px;
+    margin-top: 2px;
 }
 
-/* Bagian pendaftaran khusus Mitra Pengasuh */
+/* Form mitra */
 .mitra-section {
     display: flex;
     flex-direction: column;
     gap: 13px;
     margin-top: 4px;
-    padding-top: 14px;
-    border-top: 1.5px dashed #e9d5ff;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
 }
 
 .mitra-section.is-hidden {
     display: none;
 }
 
+.mitra-section input:not([type='file']):not([type='checkbox']),
+.mitra-section select,
+.mitra-section textarea {
+    border: 1px solid #d2d2d2;
+    border-radius: 11px;
+    background: #fff;
+    font-size: 14px;
+}
+
 .mitra-badge {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     padding: 10px 12px;
-    border-radius: 12px;
+    border-radius: 11px;
     background: #faf5ff;
     border: 1px solid #e9d5ff;
     font-size: 0.76rem;
     color: #5b1d92;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.5;
 }
 
 .file-input {
     width: 100%;
-    border: 1.5px dashed #d8b4fe;
-    border-radius: 12px;
-    padding: 9px 12px;
+    border: 1px dashed #d2d2d2;
+    border-radius: 11px;
+    padding: 10px;
     font-size: 0.78rem;
-    background: #faf5ff;
+    background: #fff;
     color: #4b5563;
     cursor: pointer;
     font-family: var(--font-base);
@@ -87,7 +99,7 @@
 
 .file-hint {
     display: block;
-    margin-top: 4px;
+    margin-top: 5px;
     font-size: 0.68rem;
     color: #9ca3af;
 }
@@ -96,9 +108,9 @@
     max-height: 165px;
     overflow-y: auto;
     padding: 12px 14px;
-    border-radius: 12px;
-    background: #f9fafb;
-    border: 1.5px solid #e5e7eb;
+    border-radius: 11px;
+    background: #fafafa;
+    border: 1px solid #d2d2d2;
     font-size: 0.74rem;
     color: #4b5563;
     line-height: 1.55;
@@ -134,7 +146,13 @@
     width: 16px;
     height: 16px;
     margin-top: 2px;
-    accent-color: var(--siaga);
+    accent-color: #8820e7;
     flex-shrink: 0;
     cursor: pointer;
+}
+
+@media (max-width: 420px) {
+    .auth-register .auth-grid-2 {
+        grid-template-columns: 1fr;
+    }
 }

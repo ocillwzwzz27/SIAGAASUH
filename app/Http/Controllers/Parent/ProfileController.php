@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 
@@ -39,6 +40,13 @@ class ProfileController extends Controller
         }
 
         $user->update($data);
+
+        ActivityLog::record(
+            'Edit Profil',
+            "{$user->name} memperbarui profil orang tua",
+            get_class($user),
+            $user->id
+        );
 
         return back()->with('success', 'Profil Anda berhasil diperbarui!');
     }

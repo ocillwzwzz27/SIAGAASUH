@@ -10,6 +10,8 @@ export default defineConfig({
                 'resources/js/app.js',
                 'resources/css/auth.css',
                 'resources/js/pages/auth/login.js',
+                'resources/js/pages/auth/register.js',
+                'resources/js/pages/auth/forgot-password.js',
                 'resources/js/pages/monitor.js',
                 'resources/js/pages/admin-caregiver-show.js',
             ],

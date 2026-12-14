@@ -2,13 +2,13 @@
 
 @section('title', 'Log Aktivitas Admin')
 @section('page-title', 'Log Aktivitas Sistem')
-@section('page-subtitle', 'Catatan tindakan administrator dalam mengelola PT SiagaAsuh')
+@section('page-subtitle', 'Catatan seluruh aktivitas pengguna dan sistem PT SiagaAsuh')
 
 @section('content')
 <div class="card space-y-4">
     <form method="GET" action="{{ route('admin.activity.index') }}" class="flex flex-wrap items-center gap-3">
         <div class="flex-1 min-w-[220px]">
-            <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari aksi, deskripsi, atau nama admin..." class="input text-sm">
+            <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari aksi, deskripsi, atau nama pengguna..." class="input text-sm">
         </div>
         <button type="submit" class="btn-primary text-xs py-2.5 px-4 inline-flex items-center gap-1.5">
             <i class="fas fa-search"></i> Cari
@@ -23,7 +23,7 @@
             <thead>
                 <tr class="border-b border-gray-200 text-xs font-semibold text-gray-500 uppercase">
                     <th class="py-3 px-4">Waktu (WIB)</th>
-                    <th class="py-3 px-4">Admin</th>
+                    <th class="py-3 px-4">Pengguna</th>
                     <th class="py-3 px-4">Aksi</th>
                     <th class="py-3 px-4">Deskripsi</th>
                     <th class="py-3 px-4">IP Address</th>
@@ -36,7 +36,12 @@
                             {{ $log->created_at->format('d M Y, H:i') }}
                         </td>
                         <td class="py-3.5 px-4 font-semibold text-gray-800 text-xs">
-                            {{ $log->user?->name ?? 'Sistem' }}
+                            <div>{{ $log->user?->name ?? 'Sistem' }}</div>
+                            @if($log->user)
+                                <div class="text-[10px] font-normal text-gray-400">
+                                    {{ ucfirst(str_replace('_', ' ', $log->user->role)) }}
+                                </div>
+                            @endif
                         </td>
                         <td class="py-3.5 px-4">
                             <span class="bg-purple-100 text-siaga text-[11px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
@@ -52,7 +57,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="5" class="py-8 text-center text-gray-400">Belum ada catatan aktivitas admin.</td>
+                        <td colspan="5" class="py-8 text-center text-gray-400">Belum ada catatan aktivitas.</td>
                     </tr>
                 @endforelse
             </tbody>

@@ -126,6 +126,12 @@
     font-size: 0.8rem;
 }
 
+.auth-alert--success {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #166534;
+}
+
 .auth-footer {
     text-align: center;
     margin-top: 16px;

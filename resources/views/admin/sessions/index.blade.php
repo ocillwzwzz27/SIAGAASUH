@@ -27,7 +27,9 @@
             <i class="fas fa-filter"></i> Filter
         </button>
         @if(request()->hasAny(['status', 'pembayaran']))
-            <a href="{{ route('admin.sessions.index') }}" class="text-xs text-gray-500 hover:text-red-500 underline">Reset</a>
+            <a href="{{ route('admin.sessions.index') }}" class="btn-primary text-xs py-2.5 px-4 inline-flex items-center gap-1.5">
+                <i class="fas fa-rotate-left"></i> Reset
+            </a>
         @endif
     </form>
 
