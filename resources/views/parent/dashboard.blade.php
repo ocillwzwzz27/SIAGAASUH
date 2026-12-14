@@ -55,44 +55,88 @@
         </div>
     @endif
 
-    {{-- 1. Hero Banner Promo ("Butuh Pengasuh Hari ini?") --}}
-    <div class="parent-hero-banner">
-        <div class="parent-hero-info">
-            <h2 class="parent-hero-title">
-                Butuh Pengasuh Hari<br>ini?
-            </h2>
-            <p class="parent-hero-desc">
-                Temukan pengasuh terpercaya dengan cepat dan mudah.
-            </p>
-
-            <div class="parent-hero-actions">
-                <div class="parent-badge-verified">
-                    <i class="fa-solid fa-shield-halved text-xs"></i>
-                    <span>Terverifikasi</span>
+    {{-- 1. Hero Banner Promo (Dinamis dari Admin Sliders atau Default) --}}
+    @if(isset($sliders) && $sliders->isNotEmpty())
+        <div id="hero-slider-wrap">
+            @foreach($sliders as $idx => $sl)
+                <div class="parent-hero-banner hero-slide {{ $idx === 0 ? '' : 'hidden' }}" data-slide="{{ $idx }}">
+                    <div class="parent-hero-info">
+                        <h2 class="parent-hero-title">{{ $sl->title }}</h2>
+                        @if($sl->subtitle)
+                            <p class="parent-hero-desc">{{ $sl->subtitle }}</p>
+                        @endif
+                        <div class="parent-hero-actions">
+                            @if($sl->badge_text)
+                                <div class="parent-badge-verified">
+                                    <i class="fa-solid fa-shield-halved text-xs"></i>
+                                    <span>{{ $sl->badge_text }}</span>
+                                </div>
+                            @endif
+                            <a href="{{ $sl->cta_url ?: route('parent.caregivers.index') }}" class="parent-btn-order-now">
+                                {{ $sl->cta_label ?? 'Pesan Sekarang' }}
+                            </a>
+                        </div>
+                    </div>
+                    <div class="parent-hero-graphic overflow-hidden">
+                        @if($sl->image_path)
+                            <img src="{{ asset('storage/' . $sl->image_path) }}" alt="{{ $sl->title }}" class="w-full h-full object-cover rounded-full">
+                        @else
+                            <svg class="w-11 h-11 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M2 21v-2a6 6 0 0 1 12 0v2"/>
+                                <circle cx="18" cy="7" r="3"/>
+                                <path d="M18 14a5 5 0 0 1 4 5v2"/>
+                            </svg>
+                        @endif
+                    </div>
                 </div>
-                <a href="{{ route('parent.caregivers.index') }}" class="parent-btn-order-now">
-                    Pesan Sekarang
-                </a>
+            @endforeach
+        </div>
+
+        <div class="parent-hero-dots">
+            @foreach($sliders as $idx => $sl)
+                <button type="button" class="parent-hero-dot {{ $idx === 0 ? 'active' : '' }}" data-dot="{{ $idx }}" aria-label="Slide {{ $idx + 1 }}"></button>
+            @endforeach
+        </div>
+    @else
+        <div class="parent-hero-banner">
+            <div class="parent-hero-info">
+                <h2 class="parent-hero-title">
+                    Butuh Pengasuh Hari<br>ini?
+                </h2>
+                <p class="parent-hero-desc">
+                    Temukan pengasuh terpercaya dengan cepat dan mudah.
+                </p>
+
+                <div class="parent-hero-actions">
+                    <div class="parent-badge-verified">
+                        <i class="fa-solid fa-shield-halved text-xs"></i>
+                        <span>Terverifikasi</span>
+                    </div>
+                    <a href="{{ route('parent.caregivers.index') }}" class="parent-btn-order-now">
+                        Pesan Sekarang
+                    </a>
+                </div>
+            </div>
+
+            {{-- Graphic Lingkaran Icon 2 Orang --}}
+            <div class="parent-hero-graphic">
+                <svg class="w-11 h-11 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M2 21v-2a6 6 0 0 1 12 0v2"/>
+                    <circle cx="18" cy="7" r="3"/>
+                    <path d="M18 14a5 5 0 0 1 4 5v2"/>
+                </svg>
             </div>
         </div>
 
-        {{-- Graphic Lingkaran Icon 2 Orang --}}
-        <div class="parent-hero-graphic">
-            <svg class="w-11 h-11 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M2 21v-2a6 6 0 0 1 12 0v2"/>
-                <circle cx="18" cy="7" r="3"/>
-                <path d="M18 14a5 5 0 0 1 4 5v2"/>
-            </svg>
+        {{-- Pagination Dots di Bawah Hero Banner --}}
+        <div class="parent-hero-dots">
+            <span class="parent-hero-dot active"></span>
+            <span class="parent-hero-dot"></span>
+            <span class="parent-hero-dot"></span>
         </div>
-    </div>
-
-    {{-- Pagination Dots di Bawah Hero Banner --}}
-    <div class="parent-hero-dots">
-        <span class="parent-hero-dot active"></span>
-        <span class="parent-hero-dot"></span>
-        <span class="parent-hero-dot"></span>
-    </div>
+    @endif
 
     {{-- 2. Kategori Layanan (4 Kotak Ikon) --}}
     <div class="parent-services-grid">
@@ -228,7 +272,7 @@
             </a>
 
             {{-- Berita --}}
-            <a href="{{ route('parent.notifications.index') }}" class="parent-feature-item">
+            <a href="{{ route('parent.news.index') }}" class="parent-feature-item">
                 <div class="parent-feature-box">
                     <svg class="w-5 h-5 text-siaga" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
@@ -316,6 +360,20 @@ document.addEventListener('DOMContentLoaded', () => {
             close();
         });
     });
+
+    // Slider interaktif jika ada >1 banner
+    const slides = document.querySelectorAll('.hero-slide');
+    const dots = document.querySelectorAll('[data-dot]');
+    if (slides.length > 1) {
+        let current = 0;
+        const showSlide = (idx) => {
+            current = idx % slides.length;
+            slides.forEach((s, i) => s.classList.toggle('hidden', i !== current));
+            dots.forEach((d, i) => d.classList.toggle('active', i === current));
+        };
+        dots.forEach((dot) => dot.addEventListener('click', () => showSlide(Number(dot.dataset.dot))));
+        setInterval(() => showSlide(current + 1), 5000);
+    }
 });
 </script>
 @endpush

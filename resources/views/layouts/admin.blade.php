@@ -32,6 +32,44 @@
         <span>Monitor Sesi &amp; IoT</span>
     </a>
 
+    {{-- Perangkat IoT --}}
+    <a href="{{ route('admin.devices.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.devices.*') ? 'active' : '' }}">
+        <i class="fas fa-microchip w-5"></i>
+        <span>Perangkat IoT</span>
+    </a>
+
+    {{-- Transaksi & Bayar --}}
+    <a href="{{ route('admin.payments.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.payments.*') ? 'active' : '' }}">
+        <i class="fas fa-wallet w-5"></i>
+        <span>Transaksi &amp; Bayar</span>
+    </a>
+
+    {{-- Rating & Ulasan --}}
+    <a href="{{ route('admin.reviews.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
+        <i class="fas fa-star w-5"></i>
+        <span>Rating &amp; Ulasan</span>
+    </a>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section-label">KONTEN</div>
+
+    {{-- Banner / Slider --}}
+    <a href="{{ route('admin.sliders.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.sliders.*') ? 'active' : '' }}">
+        <i class="fas fa-images w-5"></i>
+        <span>Banner / Slider</span>
+    </a>
+
+    {{-- Berita & Edukasi --}}
+    <a href="{{ route('admin.announcements.index') }}"
+       class="sidebar-link {{ request()->routeIs('admin.announcements.*') ? 'active' : '' }}">
+        <i class="fas fa-newspaper w-5"></i>
+        <span>Berita &amp; Edukasi</span>
+    </a>
+
     <div class="sidebar-divider"></div>
     <div class="sidebar-section-label">INTERAKSI</div>
 

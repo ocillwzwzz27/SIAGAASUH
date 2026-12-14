@@ -58,6 +58,24 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/sessions/{id}', [Admin\SessionMonitorController::class, 'show'])->name('sessions.show');
     Route::get('/export/sessions', [Admin\DashboardController::class, 'exportSessions'])->name('export.sessions');
 
+    // Operational: Devices, Payments, Reviews
+    Route::get('/devices', [Admin\DeviceController::class, 'index'])->name('devices.index');
+    Route::post('/devices/{id}/toggle', [Admin\DeviceController::class, 'toggle'])->name('devices.toggle');
+    Route::delete('/devices/{id}', [Admin\DeviceController::class, 'destroy'])->name('devices.destroy');
+    Route::get('/payments', [Admin\PaymentController::class, 'index'])->name('payments.index');
+    Route::post('/payments/{id}/confirm', [Admin\PaymentController::class, 'confirm'])->name('payments.confirm');
+    Route::get('/reviews', [Admin\ReviewController::class, 'index'])->name('reviews.index');
+
+    // Content: Sliders & Announcements
+    Route::get('/sliders', [Admin\SliderController::class, 'index'])->name('sliders.index');
+    Route::post('/sliders', [Admin\SliderController::class, 'store'])->name('sliders.store');
+    Route::post('/sliders/{id}/toggle', [Admin\SliderController::class, 'toggle'])->name('sliders.toggle');
+    Route::delete('/sliders/{id}', [Admin\SliderController::class, 'destroy'])->name('sliders.destroy');
+    Route::get('/announcements', [Admin\AnnouncementController::class, 'index'])->name('announcements.index');
+    Route::post('/announcements', [Admin\AnnouncementController::class, 'store'])->name('announcements.store');
+    Route::post('/announcements/{id}/toggle', [Admin\AnnouncementController::class, 'toggle'])->name('announcements.toggle');
+    Route::delete('/announcements/{id}', [Admin\AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+
     // System: Settings & Activity Log
     Route::get('/settings', [Admin\SettingController::class, 'edit'])->name('settings.edit');
     Route::put('/settings', [Admin\SettingController::class, 'update'])->name('settings.update');
@@ -92,6 +110,9 @@ Route::middleware(['auth', 'role:orang_tua'])->prefix('parent')->name('parent.')
     Route::get('/sessions/{id}/monitor', [ParentCtrl\SessionController::class, 'monitor'])->name('sessions.monitor');
     Route::get('/sessions/{id}/sensor', [ParentCtrl\SessionController::class, 'latestSensor'])->name('sessions.sensor');
     Route::get('/sessions/{id}/history', [ParentCtrl\SessionController::class, 'historySensor'])->name('sessions.history');
+
+    // News / Berita Parenting
+    Route::get('/news', [ParentCtrl\NewsController::class, 'index'])->name('news.index');
 
     // Notifications
     Route::get('/notifications', [ParentCtrl\NotificationController::class, 'index'])->name('notifications.index');
